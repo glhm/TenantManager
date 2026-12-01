@@ -1,0 +1,101 @@
+"""Entrées et sorties des use cases : demandes en attente, documents, mails."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import List, Optional, Tuple
+
+from src.domain.lease import Lease
+from src.domain.receipt import Receipt
+
+
+class SendingStatus(Enum):
+    """État de l'envoi de la quittance du mois (piloté depuis Notion)."""
+
+    UNSET = "unset"
+    READY = "ready"  # « Reinit » : prêt à envoyer
+    SUCCESS = "success"
+    FAILURE = "failure"
+
+
+@dataclass(frozen=True)
+class PendingRequests:
+    """Ce que l'utilisateur a demandé pour un bail (cases à cocher)."""
+
+    generate_lease: bool = False
+    generate_receipts: bool = False
+    send_receipt: bool = False
+    receipt_years: Tuple[int, ...] = ()
+    sending_status: SendingStatus = SendingStatus.UNSET
+
+    @property
+    def wants_receipt_sent(self) -> bool:
+        return self.send_receipt and self.sending_status is SendingStatus.READY
+
+
+@dataclass(frozen=True)
+class PendingLease:
+    lease: Lease
+    requests: PendingRequests
+
+
+@dataclass(frozen=True)
+class RejectedLease:
+    """Ligne de la source de données qui ne forme pas un bail valide (champ manquant, incohérence)."""
+
+    lease_id: str
+    label: str
+    reason: str
+    requests: Optional[PendingRequests] = None
+
+
+@dataclass(frozen=True)
+class LoadedLeases:
+    pending: List[PendingLease] = field(default_factory=list)
+    rejected: List[RejectedLease] = field(default_factory=list)
+
+
+class DocumentKind(Enum):
+    LEASE = "bail"
+    CAUTION_ACT = "acte de cautionnement"
+    DEPOSIT_CERTIFICATE = "attestation de dépôt de garantie"
+    RECEIPT = "quittance"
+
+
+@dataclass(frozen=True)
+class Document:
+    """Un document à produire pour un bail. Une quittance porte en plus le mois concerné."""
+
+    kind: DocumentKind
+    lease: Lease
+    receipt: Optional[Receipt] = None
+
+    def __post_init__(self) -> None:
+        if (self.kind is DocumentKind.RECEIPT) != (self.receipt is not None):
+            raise ValueError("Une quittance (et seulement elle) doit porter un Receipt")
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    id: str
+    name: str
+
+
+@dataclass(frozen=True)
+class Attachment:
+    filename: str
+    content: bytes
+    mime_type: str = "application/pdf"
+
+    @classmethod
+    def pdf(cls, name: str, content: bytes) -> Attachment:
+        filename = name if name.lower().endswith(".pdf") else f"{name}.pdf"
+        return cls(filename=filename, content=content)
+
+
+@dataclass(frozen=True)
+class Email:
+    to: str
+    subject: str
+    body: str
+    attachment: Optional[Attachment] = None

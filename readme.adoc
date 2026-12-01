@@ -1,0 +1,119 @@
+= TenantManager
+
+An automated tool that manages furnished flat-share leases: it generates leases, guarantee deeds,
+deposit certificates and monthly rent receipts from tenant, guarantor and property data, and emails
+each month's receipt to the tenant.
+Connected to **Notion** for data management, **Google Docs / Drive** for document generation and
+storage, **Gmail** for delivery, and deployed on **AWS Lambda**.
+
+== Overview
+TenantManager reads tenants, guarantors, properties, rooms and rents from Notion databases. Requests are
+made from Notion itself, by ticking checkboxes on a tenant row. The tool fills Google Docs templates,
+exports them as PDF, files them in Google Drive, and sends the current month's receipt by email, then
+writes the outcome back to Notion.
+
+== Features
+- Retrieves tenant, guarantor, property, room and rent data from Notion, and rejects incomplete rows with
+  an explicit message instead of producing a wrong document.
+- Generates the lease and, for a personal guarantor, the joint guarantee deed (not for Visale).
+- Generates the deposit certificate and one receipt per occupied month, pro-rated on the move-in and
+  move-out months (exact day count, leap years included, amounts exact to the cent).
+- Regenerating replaces existing receipts instead of duplicating them.
+- Emails the current month's receipt and records `Success` / `Failure` in Notion; the landlord gets an
+  alert when a receipt is missing, duplicated, or when a row is incomplete.
+- Lease templates are plain Google Docs with `{{PLACEHOLDER}}` fields; legal clauses live in the domain.
+
+== Use Cases
+
+=== Use Case 1: generate the lease documents
+==== Features
+- Tick `ActiverGeneration` on the tenant row.
+- The lease is generated, plus the joint guarantee deed when the guarantor is a person.
+
+=== Use Case 2: generate the receipts
+==== Features
+- Tick `ActiverGenerationQuittances` and select the years in `ANNEES`.
+- The deposit certificate and one receipt per occupied month are generated and filed in Drive
+  (`<property>/<year>/Recettes/AT`).
+
+=== Use Case 3: user checks "Send Receipt" in Notion to email the tenant
+==== Features
+- With `EnvoyerQuittance` ticked and `EnvoiQuittanceResult` set to `Reinit`, the tool finds the current
+  month's receipt in Drive and emails it to the tenant.
+- The Notion field `EnvoiQuittanceResult` is then updated with the result of the process.
+
+==== System Design
+A Notion automation calls the Lambda through API Gateway, and a daily scheduler runs it as well.
+
+image::images/use_case_1-drawio.svg[System Design overview]
+
+== Architecture
+Hexagonal architecture (ports and adapters) around a real domain model. Design notes, patterns kept and
+rejected (in French): link:docs/architecture.md[docs/architecture.md].
+
+----
+src/
+  domain/          Lease aggregate, Tenant, Guarantor, Property, Room, Rent, Money, Month, Period,
+                   Receipt, contract clauses, legal texts — no dependency at all
+  application/     ports + use cases (GenerateLeaseDocuments, GenerateReceipts, SendMonthlyReceipt)
+  infrastructure/  driven adapters: Notion repository and mappers, Google Docs / Drive, Gmail, clock
+  entrypoints/     driving adapters: CLI, Lambda handler, composition root, settings and secrets
+main.py            historical entry points (python main.py, main.lambda_handler)
+----
+
+The dependency rule (the domain imports nothing; the infrastructure only implements ports and never
+calls a use case) is enforced by `tests/unit/test_architecture.py`.
+
+== Configuration for Launch (Environment Setup)
+
+=== Prerequisites
+- A Notion integration with access to the Tenants, Properties, Rooms, Guarantors and Rents databases.
+- A Google account with the Docs, Drive and Gmail APIs enabled, and an OAuth client.
+- Python 3.10 or later.
+
+=== Setup Steps
+1. Fill `src/conf/info_apis.py` with the IDs of your Notion databases, Google Docs templates and Drive
+   folders.
+2. Secrets are never stored in the repository and are never printed: the program reads them itself.
+
+Locally, in `~/.config/baux-generateur/` (mode 700, override with `BAUX_CONFIG_DIR`):
+
+- `.env` (mode 600): `NOTION_API_SECRET=…`, `MAIL_PERSO=…` (landlord address for alerts), optional
+  `NOM_BAILLEUR=…`, and `GOOGLE_CLIENT_SECRET_JSON=…` for the very first Google sign-in only;
+- `token.json` (mode 600): the Google OAuth token. A legacy `token.pickle` in this folder is converted
+  automatically on first run (same token, no new consent).
+
+On AWS Lambda, secrets come from SSM Parameter Store under `/baux-generateur/` (override with
+`SSM_PREFIX`):
+
+----
+aws ssm put-parameter --name /baux-generateur/NOTION_API_SECRET --type SecureString --value file://notion.txt
+aws ssm put-parameter --name /baux-generateur/GOOGLE_TOKEN_JSON --type SecureString --value file://token.json
+aws ssm put-parameter --name /baux-generateur/MAIL_PERSO --type String --value "landlord@example.com"
+----
+
+`file://` keeps secrets out of the shell history. Permission for the Lambda role (no extra KMS permission
+is needed with the default `aws/ssm` key):
+
+----
+{"Effect": "Allow", "Action": "ssm:GetParametersByPath",
+ "Resource": ["arn:aws:ssm:<region>:<account>:parameter/baux-generateur",
+              "arn:aws:ssm:<region>:<account>:parameter/baux-generateur/*"]}
+----
+
+=== Run
+----
+python -m venv venv
+venv/bin/pip install -r requirements-dev.txt     # Windows: venv\Scripts\pip
+python main.py                    # process every request ticked in Notion
+python main.py --envoi-seulement  # only send receipts (what the Lambda does)
+python -m pytest                  # unit tests, no network access
+----
+
+=== Deploy the Lambda
+----
+python scripts/build_lambda_zip.py --python-version 3.12
+----
+
+Builds `dist/lambda.zip` (code and Linux dependencies, **no secret**), to deploy from the AWS console or
+with `aws lambda update-function-code`. The handler is `main.lambda_handler`.

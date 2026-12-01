@@ -1,0 +1,64 @@
+"""Ports : ce dont les use cases ont besoin, sans savoir qui le fournit.
+
+Classes abstraites plutôt que Protocol : un adaptateur ou un faux de test qui oublie une méthode
+échoue dès son instanciation, pas au premier appel.
+"""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from datetime import date
+from typing import List
+
+from src.application.messages import Document, Email, LoadedLeases, SendingStatus, StoredFile
+from src.domain.lease import Lease
+from src.domain.period import Month
+
+
+class LeaseRepository(ABC):
+    @abstractmethod
+    def load_pending(self) -> LoadedLeases:
+        """Baux pour lesquels au moins une action est demandée, et lignes rejetées."""
+
+    @abstractmethod
+    def record_sending_status(self, lease_id: str, status: SendingStatus) -> None:
+        """Enregistre le résultat de l'envoi de la quittance."""
+
+
+class DocumentRenderer(ABC):
+    @abstractmethod
+    def render(self, document: Document) -> bytes:
+        """Produit le PDF du document."""
+
+
+class DocumentArchive(ABC):
+    @abstractmethod
+    def store(self, document: Document, pdf: bytes) -> None:
+        """Range le PDF à sa place (dossier des baux, dossier des quittances du bien...)."""
+
+    @abstractmethod
+    def find_receipts(self, lease: Lease, month: Month) -> List[StoredFile]:
+        """Quittances déjà rangées pour ce bail et ce mois."""
+
+    @abstractmethod
+    def delete_receipts(self, lease: Lease, month: Month) -> int:
+        """Supprime les quittances de ce bail pour ce mois ; renvoie le nombre supprimé."""
+
+    @abstractmethod
+    def download(self, file: StoredFile) -> bytes:
+        """Contenu d'un document rangé."""
+
+
+class MailDeliveryError(Exception):
+    """Le mail n'a pas pu être envoyé."""
+
+
+class Mailer(ABC):
+    @abstractmethod
+    def send(self, email: Email) -> None:
+        """Envoie le mail ; lève MailDeliveryError en cas d'échec."""
+
+
+class Clock(ABC):
+    @abstractmethod
+    def today(self) -> date:
+        """Date du jour."""
