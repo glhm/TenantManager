@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from datetime import date
-from typing import List
+from typing import List, Optional
 
 from src.application.messages import (
     Document,
@@ -53,6 +53,14 @@ class DocumentArchive(ABC):
 
         Un document déjà rangé sous le même nom est remplacé : regénérer ne crée pas de doublon.
         """
+
+    @abstractmethod
+    def find(self, document: Document) -> Optional[StoredFile]:
+        """Le document déjà rangé sous son nom (bail, acte...), ou None s'il n'a pas été généré."""
+
+    @abstractmethod
+    def property_annexes(self, lease: Lease) -> List[StoredFile]:
+        """Annexes du bien jointes au bail (diagnostics, notice d'information), dans l'ordre d'envoi."""
 
     @abstractmethod
     def find_receipts(self, lease: Lease, month: Month) -> List[StoredFile]:

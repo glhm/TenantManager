@@ -14,6 +14,7 @@ from src.application.messages import (
     Email,
     LoadedLeases,
     SendingStatus,
+    SignatureEnvelope,
     SignatureStatus,
     StoredFile,
 )
@@ -21,9 +22,11 @@ from src.application.ports import (
     Clock,
     DocumentArchive,
     DocumentRenderer,
+    EnvelopeSender,
     LeaseRepository,
     MailDeliveryError,
     Mailer,
+    SignatureError,
 )
 from src.domain.lease import Lease
 from src.domain.period import Month
@@ -44,11 +47,33 @@ class InMemoryArchive(DocumentArchive):
         self.receipts: Dict[Tuple[str, Month], List[StoredFile]] = {}
         self.deleted: List[Tuple[str, Month]] = []
         self.contents: Dict[str, bytes] = {}
+        self.stored: Dict[Tuple[str, DocumentKind], StoredFile] = {}
+        self.annexes: Dict[str, List[StoredFile]] = {}  # id du bien → annexes
 
     def store(self, document: Document, pdf: bytes) -> None:
         self.documents.append(document)
         if document.kind is DocumentKind.RECEIPT:
             self.add_receipt(document.lease, document.receipt.month, pdf)
+        else:
+            self.add_stored(document.lease, document.kind, pdf)
+
+    def add_stored(self, lease: Lease, kind: DocumentKind, content: bytes = b"%PDF") -> StoredFile:
+        file = StoredFile(id=f"file-{len(self.contents)}", name=f"{kind.name}_{lease.tenant.full_name}")
+        self.stored[(lease.id, kind)] = file
+        self.contents[file.id] = content
+        return file
+
+    def add_annex(self, lease: Lease, name: str, content: bytes = b"%PDF") -> StoredFile:
+        file = StoredFile(id=f"file-{len(self.contents)}", name=name)
+        self.annexes.setdefault(lease.property.id, []).append(file)
+        self.contents[file.id] = content
+        return file
+
+    def find(self, document: Document) -> Optional[StoredFile]:
+        return self.stored.get((document.lease.id, document.kind))
+
+    def property_annexes(self, lease: Lease) -> List[StoredFile]:
+        return list(self.annexes.get(lease.property.id, []))
 
     def add_receipt(self, lease: Lease, month: Month, content: bytes = b"%PDF") -> StoredFile:
         key = (lease.id, month)
@@ -101,3 +126,15 @@ class FixedClock(Clock):
 
     def today(self) -> date:
         return self._today
+
+
+class RecordingEnvelopeSender(EnvelopeSender):
+    def __init__(self, failing: bool = False) -> None:
+        self.sent: List[Tuple[SignatureEnvelope, bool]] = []
+        self.failing = failing
+
+    def send(self, envelope: SignatureEnvelope, *, draft: bool = False) -> str:
+        if self.failing:
+            raise SignatureError("Zoho Sign injoignable")
+        self.sent.append((envelope, draft))
+        return f"envelope-{len(self.sent)}"

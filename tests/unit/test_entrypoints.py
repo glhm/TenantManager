@@ -72,3 +72,55 @@ def test_historical_entry_points_still_exist():
     import main
 
     assert callable(main.lambda_handler) and callable(main.main)
+
+
+ZOHO_ENV = {
+    "ZOHO_ACCOUNTS_URL": "https://accounts.example.com",
+    "ZOHO_SIGN_URL": "https://sign.example.com",
+    "ZOHO_CLIENT_ID": "id-fictif",
+    "ZOHO_CLIENT_SECRET": "secret-fictif",
+    "ZOHO_REFRESH_TOKEN": "refresh-fictif",
+}
+
+
+def test_zoho_credentials_come_from_the_sign_project_env_and_stay_out_of_the_repr():
+    from src.entrypoints.composition import zoho_credentials
+
+    credentials = zoho_credentials(ZOHO_ENV)
+    assert credentials.sign_url == "https://sign.example.com"
+    assert not any(secret in repr(credentials) for secret in ("id-fictif", "secret-fictif", "refresh-fictif"))
+    with pytest.raises(ValueError, match="refresh_token"):
+        zoho_credentials({**ZOHO_ENV, "ZOHO_REFRESH_TOKEN": ""})
+
+
+def test_zoho_config_dir_defaults_to_the_sign_project():
+    from src.entrypoints.secrets import zoho_config_dir
+
+    assert zoho_config_dir({}) == Path("~/.config/zoho-sign").expanduser()
+    assert zoho_config_dir({"ZOHO_SIGN_CONFIG_DIR": "/srv/sign"}) == Path("/srv/sign")
+
+
+def test_settings_carry_the_annexes_of_each_property():
+    from src.conf import info_apis as ids
+
+    settings = Settings.from_environment(SECRETS)
+    assert set(settings.property_annexes) == set(ids.MAP_PAGE_NOTION_BIEN_TO_REPO)
+    assert all(ids.NOTICE_INFORMATION_ID in annexes for annexes in settings.property_annexes.values())
+
+
+class TestCliOptions:
+    def parse(self, *argv):
+        from src.entrypoints.cli import parse_args
+
+        return parse_args(list(argv))
+
+    def test_signature_modes(self):
+        args = self.parse("--signature", "--dry-run")
+        assert args.signature and args.dry_run and not args.envoi_test
+        assert self.parse("--signature", "--envoi-test").envoi_test
+        assert not self.parse().signature
+
+    @pytest.mark.parametrize("argv", [["--dry-run"], ["--envoi-test"], ["--signature", "--envoi-seulement"]])
+    def test_incompatible_options_are_refused(self, argv):
+        with pytest.raises(SystemExit):
+            self.parse(*argv)

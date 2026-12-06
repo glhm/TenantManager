@@ -120,8 +120,17 @@ Règles retenues :
       12000 / 8024 traduits) ; `zoho/envelope_sender.py` (brouillon, champs, envoi ; signataires rapprochés par
       leur ordre et vérifiés par leur mail ; documents par leur nom sans `.pdf`). Aucun appel réel.
       Reste inconnu : taille maximale d'un fichier chez Zoho (diagnostics de 15 et 22 Mo).
-- [ ] 6. Drive : retrouver bail, acte et annexes du bien.
-- [ ] 7. Use case `RequestLeaseSignature`, CLI `--signature` / `--dry-run`, refus si `SignatureId` existe.
+- [x] 6. Drive : `DocumentArchive.find` (bail, acte rangés sous leur nom) et `property_annexes` (IDs du
+      diagnostic du bien + notice dans `info_apis.py`, vérifiés : PDF, hors corbeille).
+- [x] 7. Use case `RequestLeaseSignature` (`src/application/request_signature.py`) : documents déjà
+      générés (sinon refus « le générer d'abord »), annexes du bien, plan, message d'invitation (domaine,
+      `signature_invitation`), envoi ; refus si `SignatureId` existe ; « Envoyé » + ID ou « Échec » dans
+      Notion ; brouillon : rien d'enregistré ; envoi réussi mais Notion en échec : erreur qui donne l'ID.
+      `ProcessPendingRequests.run(signature=True, draft=...)` : mode à part, ne traite que les lignes
+      `EnvoyerSignature` ; le mode par défaut et la Lambda n'envoient jamais d'enveloppe.
+      CLI : `python main.py --signature` (envoi), `--dry-run` (brouillon), `--envoi-test` (Zoho
+      `testing=true`). Identifiants lus dans `~/.config/zoho-sign/.env` (`ZOHO_SIGN_CONFIG_DIR`), hors
+      du `repr`. Paraphes des annexes : locataire et garant sur toutes les pages, dernière comprise (test).
 - [ ] 8. Essai réel sur la ligne TEST : brouillon vérifié dans Zoho, puis envoi avec accord.
 
 Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit

@@ -27,3 +27,14 @@ MAP_PAGE_NOTION_BIEN_TO_REPO = {
     # Bien n°2
     "c5c56897-4830-4c20-9838-6fb21fe495b0": "1ihUUCbQsHyW7iWsFxXnIFV-7vL__70Du"
 }
+
+# Annexes jointes au bail à la signature : diagnostics du bien, puis notice d'information (PDF Drive).
+# Nouveau diagnostic : « Gérer les versions » dans Drive, l'ID ne change pas.
+NOTICE_INFORMATION_ID = '10yoiba8eVcNO6N8gBcOV36lUB2p4w7SN'
+
+MAP_PAGE_NOTION_BIEN_TO_ANNEXES = {
+    # Bien n°1
+    "1c6caf23-b101-8013-8e7b-eb438aaec8a0": ['1EQ7mPwRIPrWKgBAhr-ibn4QfSOO1Os52', NOTICE_INFORMATION_ID],
+    # Bien n°2
+    "c5c56897-4830-4c20-9838-6fb21fe495b0": ['10tM-6t02TDrHJDWpWuMWXcPcjVFT-Cmf', NOTICE_INFORMATION_ID],
+}

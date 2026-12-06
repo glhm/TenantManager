@@ -10,10 +10,15 @@ from typing import Any, Dict, Mapping
 
 DEFAULT_CONFIG_DIR = "~/.config/baux-generateur"
 DEFAULT_SSM_PREFIX = "/baux-generateur/"
+DEFAULT_ZOHO_CONFIG_DIR = "~/.config/zoho-sign"  # partagé avec le projet sign : pas de copie des secrets
 
 
 def config_dir(environ: Mapping[str, str] = os.environ) -> Path:
     return Path(environ.get("BAUX_CONFIG_DIR", DEFAULT_CONFIG_DIR)).expanduser()
+
+
+def zoho_config_dir(environ: Mapping[str, str] = os.environ) -> Path:
+    return Path(environ.get("ZOHO_SIGN_CONFIG_DIR", DEFAULT_ZOHO_CONFIG_DIR)).expanduser()
 
 
 def read_env_file(path: Path) -> Dict[str, str]:

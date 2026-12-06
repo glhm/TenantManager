@@ -1,12 +1,13 @@
 """DocumentArchive sur Google Drive.
 
 Arborescence : documents du bail dans le dossier des baux ; quittances dans
-<dossier du bien>/<année>/Recettes/AT.
+<dossier du bien>/<année>/Recettes/AT. Annexes du bien (diagnostics, notice) : fichiers désignés par leur
+ID dans la configuration ; un nouveau diagnostic se dépose par « Gérer les versions » (même ID).
 """
 from __future__ import annotations
 
 import io
-from typing import Any, Dict, Iterator, List, Mapping, Tuple
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from googleapiclient.http import MediaIoBaseUpload
 
@@ -26,10 +27,17 @@ class ArchiveError(Exception):
 
 
 class GoogleDriveArchive(DocumentArchive):
-    def __init__(self, drive: Any, leases_folder_id: str, property_folders: Mapping[str, str]) -> None:
+    def __init__(
+        self,
+        drive: Any,
+        leases_folder_id: str,
+        property_folders: Mapping[str, str],
+        property_annexes: Optional[Mapping[str, Sequence[str]]] = None,
+    ) -> None:
         self._drive = drive
         self._leases_folder_id = leases_folder_id
         self._property_folders = dict(property_folders)  # id de page Notion du bien → dossier Drive
+        self._property_annexes = dict(property_annexes or {})  # id de page Notion du bien → IDs des annexes
         self._folder_cache: Dict[Tuple[str, str], str] = {}
 
     def store(self, document: Document, pdf: bytes) -> None:
@@ -38,10 +46,7 @@ class GoogleDriveArchive(DocumentArchive):
         Le premier fichier trouvé reçoit le nouveau contenu (même ID ; Drive garde l'ancienne version
         dans son historique). Les doublons laissés par l'ancien code partent à la corbeille.
         """
-        if document.kind is DocumentKind.RECEIPT:
-            folder = self._receipts_folder(document.lease, document.receipt.month)
-        else:
-            folder = self._leases_folder_id
+        folder = self._folder_of(document)
         name = document_name(document)
         media = MediaIoBaseUpload(io.BytesIO(pdf), mimetype=PDF_MIME)
         existing = list(self._list(folder, mime_type=PDF_MIME, name=name))
@@ -54,6 +59,21 @@ class GoogleDriveArchive(DocumentArchive):
         self._drive.files().update(fileId=kept.id, media_body=media, fields="id").execute()
         for duplicate in duplicates:
             self._drive.files().update(fileId=duplicate.id, body={"trashed": True}, fields="id").execute()
+
+    def find(self, document: Document) -> Optional[StoredFile]:
+        return next(self._list(self._folder_of(document), mime_type=PDF_MIME, name=document_name(document)), None)
+
+    def property_annexes(self, lease: Lease) -> List[StoredFile]:
+        ids = self._property_annexes.get(lease.property.id)
+        if not ids:
+            raise ArchiveError(f"Aucune annexe configurée pour le bien {lease.property.address}")
+        annexes = []
+        for file_id in ids:
+            item = self._drive.files().get(fileId=file_id, fields="id, name, mimeType, trashed").execute()
+            if item.get("trashed") or item.get("mimeType") != PDF_MIME:
+                raise ArchiveError(f"Annexe {item.get('name', file_id)} : PDF attendu, hors corbeille")
+            annexes.append(StoredFile(id=item["id"], name=item["name"]))
+        return annexes
 
     def find_receipts(self, lease: Lease, month: Month) -> List[StoredFile]:
         pattern = receipt_pattern(lease, month)
@@ -70,6 +90,11 @@ class GoogleDriveArchive(DocumentArchive):
 
     def download(self, file: StoredFile) -> bytes:
         return self._drive.files().get_media(fileId=file.id).execute()
+
+    def _folder_of(self, document: Document) -> str:
+        if document.kind is DocumentKind.RECEIPT:
+            return self._receipts_folder(document.lease, document.receipt.month)
+        return self._leases_folder_id
 
     def _receipts_folder(self, lease: Lease, month: Month) -> str:
         root = self._property_folders.get(lease.property.id)

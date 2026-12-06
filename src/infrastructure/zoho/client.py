@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import requests
@@ -33,9 +33,9 @@ class ZohoSignError(SignatureError):
 class ZohoCredentials:
     accounts_url: str  # https://accounts.zoho.eu
     sign_url: str  # https://sign.zoho.eu
-    client_id: str
-    client_secret: str
-    refresh_token: str
+    client_id: str = field(repr=False)
+    client_secret: str = field(repr=False)
+    refresh_token: str = field(repr=False)
 
     def __post_init__(self) -> None:
         missing = [name for name, value in vars(self).items() if not value]

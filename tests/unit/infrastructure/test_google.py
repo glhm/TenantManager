@@ -165,6 +165,10 @@ class FakeDrive:
             item["trashed"] = True
         return _Request({"id": fileId})
 
+    def get(self, fileId, fields=None):
+        item = self.items[fileId]
+        return _Request({"id": fileId, "name": item["name"], "mimeType": item["mime"], "trashed": item.get("trashed", False)})
+
     def get_media(self, fileId):
         return _Request(self.items[fileId]["content"])
 
@@ -285,6 +289,38 @@ class TestDriveArchive:
         assert archive.delete_receipts(lease, Month(2026, 3)) == 1
         assert archive.find_receipts(lease, Month(2026, 3)) == []
         assert len(archive.find_receipts(lease, Month(2026, 4))) == 1
+
+    def test_find_a_generated_lease_document(self):
+        drive = FakeDrive()
+        archive = self.archive(drive)
+        lease = make_lease()
+        assert archive.find(Document(DocumentKind.LEASE, lease)) is None
+        archive.store(Document(DocumentKind.LEASE, lease), b"%PDF-bail")
+        drive.add("Bail_location_Paul_Martin", "baux")
+
+        found = archive.find(Document(DocumentKind.LEASE, lease))
+        assert found.name == "Bail_location_Jeanne_Dupont"
+        assert archive.download(found) == b"%PDF-bail"
+        assert archive.find(Document(DocumentKind.CAUTION_ACT, lease)) is None
+
+    def test_property_annexes_come_from_the_configured_ids_in_order(self):
+        drive = FakeDrive()
+        diagnostics = drive.add("Diagnostics.pdf", "annexes")
+        notice = drive.add("Notice.pdf", "annexes")
+        archive = GoogleDriveArchive(drive, "baux", {}, property_annexes={"property-1": [diagnostics, notice]})
+
+        annexes = archive.property_annexes(make_lease())
+        assert [a.name for a in annexes] == ["Diagnostics.pdf", "Notice.pdf"]
+        assert archive.download(annexes[1]) == b"%PDF"
+
+    def test_property_without_annexes_or_with_a_trashed_annex_is_an_explicit_error(self):
+        drive = FakeDrive()
+        with pytest.raises(ArchiveError, match="Aucune annexe"):
+            GoogleDriveArchive(drive, "baux", {}).property_annexes(make_lease())
+        trashed = drive.add("Diagnostics.pdf", "annexes")
+        drive.items[trashed]["trashed"] = True
+        with pytest.raises(ArchiveError, match="Diagnostics.pdf"):
+            GoogleDriveArchive(drive, "baux", {}, {"property-1": [trashed]}).property_annexes(make_lease())
 
     def test_unknown_property_folder_is_an_explicit_error(self):
         archive = GoogleDriveArchive(FakeDrive(), "baux", property_folders={})

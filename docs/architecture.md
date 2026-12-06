@@ -102,14 +102,19 @@ l'instanciation) :
 |---|---|---|
 | `LeaseRepository` | charger les baux avec une demande en attente, enregistrer le résultat d'un envoi (quittance, signature : statut et ID de l'enveloppe) | Notion |
 | `DocumentRenderer` | produire le PDF d'un document (bail, caution, attestation, quittance) | Google Docs |
-| `DocumentArchive` | ranger, retrouver, supprimer, télécharger les documents | Google Drive |
+| `DocumentArchive` | ranger, retrouver, supprimer, télécharger les documents ; donner les annexes du bien (diagnostics, notice) | Google Drive |
 | `Mailer` | envoyer un mail | Gmail |
 | `EnvelopeSender` | créer l'enveloppe de signature (`SignatureEnvelope` : PDF + `SignaturePlan`), poser les champs, l'envoyer ou la laisser en brouillon | Zoho Sign |
 | `Clock` | la date du jour (testabilité de « la quittance du mois en cours ») | horloge système |
 
-Use cases : `GenerateLeaseDocuments`, `GenerateReceipts`, `SendMonthlyReceipt`, orchestrés par
-`ProcessPendingRequests`, qui traduit les cases à cocher en commandes et isole les erreurs bail par bail
-(un bail incomplet n'empêche pas les autres d'être traités).
+Use cases : `GenerateLeaseDocuments`, `GenerateReceipts`, `SendMonthlyReceipt`, `RequestLeaseSignature`,
+orchestrés par `ProcessPendingRequests`, qui traduit les cases à cocher en commandes et isole les erreurs
+bail par bail (un bail incomplet n'empêche pas les autres d'être traités).
+
+`RequestLeaseSignature` envoie ce qui est déjà rangé (bail, acte) plus les annexes du bien, jamais un
+nouveau rendu ; refuse une enveloppe déjà envoyée (identifiant connu) ; enregistre « Envoyé » + identifiant
+ou « Échec ». En brouillon, rien n'est enregistré. La signature est un mode à part de
+`ProcessPendingRequests` (`--signature`), jamais déclenché par la génération ni par la Lambda.
 
 Les use cases ne connaissent ni les IDs Google, ni les noms de fichiers, ni les placeholders : ils disent
 « rends la quittance de mars pour ce bail » et « range-la ».
@@ -129,6 +134,8 @@ Les use cases ne connaissent ni les IDs Google, ni les noms de fichiers, ni les 
   `<bien>/<année>/Recettes/AT` pour les quittances) et convention de nommage, inchangée pour rester
   compatible avec l'existant. L'identité d'une quittance (bail, mois, date d'émission, montants) est du
   domaine ; sa sérialisation en nom de fichier est un détail de stockage, donc de l'adaptateur.
+  Annexes du bien : IDs Drive dans `src/conf/info_apis.py` (`MAP_PAGE_NOTION_BIEN_TO_ANNEXES`), lus tels
+  quels ; un nouveau diagnostic se dépose par « Gérer les versions » (même ID).
 - `zoho/` : `client.py` (HTTP, jeton OAuth renouvelé en mémoire, erreurs Zoho traduites),
   `layout.py` (le seul endroit qui connaît la mise en page : coordonnées mesurées du bail et de l'acte,
   pourcentages pour les annexes de toutes tailles ; refuse un acte dont le nombre de pages a changé),

@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Mapping, Optional
+from typing import Mapping, Optional, Sequence
 
 from src.application.messages import DocumentKind
 
@@ -29,6 +29,7 @@ class Settings:
     google_token_json: Optional[str] = field(default=None, repr=False)  # Lambda : jeton lu dans SSM
     google_token_file: Optional[Path] = None  # local : ~/.config/baux-generateur/token.json
     google_client_secret_json: Optional[str] = field(default=None, repr=False)
+    property_annexes: Mapping[str, Sequence[str]] = field(default_factory=dict)  # bien → IDs Drive des annexes
 
     @classmethod
     def from_environment(cls, env: Mapping[str, str] = os.environ, token_file: Optional[Path] = None) -> Settings:
@@ -56,4 +57,5 @@ class Settings:
             google_token_json=env.get("GOOGLE_TOKEN_JSON"),
             google_token_file=token_file,
             google_client_secret_json=env.get("GOOGLE_CLIENT_SECRET_JSON"),
+            property_annexes=ids.MAP_PAGE_NOTION_BIEN_TO_ANNEXES,
         )

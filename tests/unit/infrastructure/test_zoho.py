@@ -63,6 +63,18 @@ class TestLayout:
         annex = [f for f in all_fields(result) if f["document_id"] == "doc-notice"]
         assert all("x_value" in f and "x_coord" not in f for f in annex)
 
+    def test_every_page_of_every_annex_is_initialled_by_tenant_and_guarantor(self):
+        the_plan = plan()
+        documents = placed(the_plan) + [layout.PlacedDocument(EnvelopePart.ANNEX, "doc-diagnostics", 63)]
+        result = layout.fields_for(the_plan, documents, {s.role: f"action-{s.role.name}" for s in the_plan.signers})
+        for document_id, pages in (("doc-notice", NOTICE_PAGES), ("doc-diagnostics", 63)):
+            for role in (TENANT, GUARANTOR):
+                initialled = sorted(f["page_no"] for f in result[role]["image_fields"]
+                                    if f["document_id"] == document_id and f["field_type_name"] == "Initial")
+                assert initialled == list(range(pages))  # dernière page comprise
+        names = [f["field_name"] for f in all_fields(result)]
+        assert len(names) == len(set(names))
+
     def test_signature_blocks(self):
         result = fields(plan())
         signatures = {(f["document_id"], role): f["y_coord"]
