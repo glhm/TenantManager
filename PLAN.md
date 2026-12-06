@@ -189,8 +189,9 @@ Règles retenues :
         essais successifs les ont doublés) : brouillon à supprimer par Guilhem.
       - [x] Envoi de test `…055330` (ancien acte) rappelé, 8 brouillons d'essai mis à la corbeille Zoho
         (2026-12-06, accord de Guilhem). Toutes les enveloppes du compte étaient des essais TEST.
-      - [ ] Envoi de test complet lancé par Guilhem (`main.py --signature --envoi-test`, ligne TEST seule) ;
-        contrôler le PDF signé (texte tapé lisible, sur une ligne).
+      - [ ] Envoi de test complet `…056305` (2026-12-06, `main.py --signature --envoi-test`, ligne TEST seule,
+        préparée et lancée avec l'accord de Guilhem) : bail, acte 2 pages, 2 annexes ; garant : 6 champs de
+        mention. Guilhem teste le parcours signataire ; puis contrôler le PDF signé (texte tapé lisible).
 
       - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
         dans le bail et l'acte. `reference_index` (domaine) : dernier IRL paru au Journal officiel le jour
