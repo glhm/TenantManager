@@ -33,15 +33,27 @@ class GoogleDriveArchive(DocumentArchive):
         self._folder_cache: Dict[Tuple[str, str], str] = {}
 
     def store(self, document: Document, pdf: bytes) -> None:
+        """Range le PDF. Un document du même nom déjà rangé est remplacé, pas dupliqué.
+
+        Le premier fichier trouvé reçoit le nouveau contenu (même ID ; Drive garde l'ancienne version
+        dans son historique). Les doublons laissés par l'ancien code partent à la corbeille.
+        """
         if document.kind is DocumentKind.RECEIPT:
             folder = self._receipts_folder(document.lease, document.receipt.month)
         else:
             folder = self._leases_folder_id
-        self._drive.files().create(
-            body={"name": document_name(document), "parents": [folder], "mimeType": PDF_MIME},
-            media_body=MediaIoBaseUpload(io.BytesIO(pdf), mimetype=PDF_MIME),
-            fields="id",
-        ).execute()
+        name = document_name(document)
+        media = MediaIoBaseUpload(io.BytesIO(pdf), mimetype=PDF_MIME)
+        existing = list(self._list(folder, mime_type=PDF_MIME, name=name))
+        if not existing:
+            self._drive.files().create(
+                body={"name": name, "parents": [folder], "mimeType": PDF_MIME}, media_body=media, fields="id"
+            ).execute()
+            return
+        kept, *duplicates = existing
+        self._drive.files().update(fileId=kept.id, media_body=media, fields="id").execute()
+        for duplicate in duplicates:
+            self._drive.files().update(fileId=duplicate.id, body={"trashed": True}, fields="id").execute()
 
     def find_receipts(self, lease: Lease, month: Month) -> List[StoredFile]:
         pattern = receipt_pattern(lease, month)
@@ -82,10 +94,13 @@ class GoogleDriveArchive(DocumentArchive):
                 self._folder_cache[key] = created["id"]
         return self._folder_cache[key]
 
-    def _list(self, folder: str, mime_type: str = "") -> Iterator[StoredFile]:
+    def _list(self, folder: str, mime_type: str = "", name: str = "") -> Iterator[StoredFile]:
         query = f"'{folder}' in parents and trashed = false"
         if mime_type:
             query += f" and mimeType = '{mime_type}'"
+        if name:
+            escaped = name.replace("\\", "\\\\").replace("'", "\\'")
+            query += f" and name = '{escaped}'"
         page_token = None
         while True:
             response = self._drive.files().list(

@@ -15,12 +15,109 @@ par Gmail via une Lambda AWS, avec un code présentable en entretien et de vrais
 - Repo public `glhm/TenantManager` : un seul commit (v1.0.0), sans l'historique d'origine ; l'ancien repo
   `glhm/Baux_Generateur` reste privé et garde tout l'historique.
 
+## Feature en cours : signature électronique Zoho Sign (2026-12-06)
+
+But : remplacer le travail manuel (chercher le bail dans Drive, le charger dans Zoho, poser paraphes et
+encarts) par une commande. Déclenchement : case `EnvoyerSignature` cochée dans Notion, puis CLI lancée en
+local (`--signature`, avec `--dry-run`). Pas de Lambda pour la signature.
+
+Règles retenues :
+
+- Une seule enveloppe Zoho par bail : bail + acte de caution (garant physique) + annexes du bien.
+- Signataires : bailleur, locataire, garant physique. Envoi séquentiel, bailleur en dernier (si Zoho
+  permet locataire et garant en parallèle avant lui).
+- Paraphes : chaque signataire paraphe chaque page du bail et de l'acte (3 paraphes, 2 avec Visale), sauf
+  la page de signature du bail. Acte de caution : encart complet du garant (même encart que le bail) et 3 paraphes sur sa page. Annexes :
+  paraphes du locataire et du garant sur chaque page, pas du bailleur (il en signe beaucoup).
+- Page de signature du bail : signataires **en lignes** (un bloc pleine largeur par signataire), pas en
+  colonnes. Raison : Zoho garde la hauteur de la case et élargit la signature, 3 colonnes se chevauchent.
+- Encart sous chaque signature : nom, mail, date de signature (Zoho), signature, pièce d'identité en pièce
+  jointe obligatoire (locataire et garant). Pas de lieu, pas de « lu et approuvé » (retiré des modèles).
+- Vérification par SMS pour le locataire et le garant ; mail seul si l'offre Zoho ne le permet pas.
+- Positions des champs : coordonnées en dur, mesurées sur un PDF réel avec une lib (pdfplumber), puis
+  ajustées par itérations de brouillons Zoho (`--dry-run`).
+- Annexes : IDs Drive des annexes de chaque bien (son diagnostic + la notice d'information) dans
+  `src/conf/info_apis.py`, comme la table bien → dossier. Les fichiers restent où ils sont ; un nouveau
+  diagnostic se dépose par « Gérer les versions » (même ID).
+- Code dans TenantManager (`infrastructure/zoho/`) ; extraction en lib dans le projet `sign` le jour où
+  un autre usage apparaît. Secrets Zoho lus dans `~/.config/zoho-sign/.env` (pas de copie).
+- Essais : ligne TEST avec des alias Gmail pour locataire et garant.
+- Envoi : à terme, `--signature` crée et envoie directement, sans brouillon ni relecture. `--dry-run`
+  (brouillon Zoho, aucun envoi, Notion inchangé) sert seulement après une modification du logiciel.
+
+Étapes :
+
+- [x] 1. Regénération qui écrase : bail, acte et attestation remplacés en place dans Drive.
+- [x] 0. API Zoho, vérifié par un brouillon réel (2026-12-06) : `POST /api/v1/requests` crée un brouillon
+      (aucun mail) avec plusieurs fichiers (`file` répété) et renvoie `total_pages` par document ; champs
+      par `PUT` (`image_fields` : Signature, Initial ; `text_fields` : Name, Email ; `date_fields` : Date ;
+      `file_fields` : Attachment) ; `page_no` à partir de 0 ; **coordonnées en points PDF** (A4 = 595 x
+      842) ; `signing_order` 1, 1, 2 accepté avec `is_sequential`. Offre gratuite : **SMS refusé** (code
+      8024) et **champ pièce jointe ignoré** sans erreur. Liste des types : `GET /api/v1/fieldtypes`.
+      Reste : effet réel de l'ordre 1-1-2, endpoint `submit`, taille maximale d'un fichier (diagnostic
+      de 22 Mo). Origine des coordonnées **en haut à gauche**, confirmée à l'œil sur le brouillon.
+      Site Zoho (pricing, credits, pricing-api, 2026-12-06) : API officiellement incluse en Enterprise ou
+      dans l'offre « API seule » (sans abonnement, 5 crédits par enveloppe ; 1 crédit = 0,10 $, par lots
+      de 500) ; code SMS = 0,5 crédit par SMS ; pièce jointe signataire à partir de Professional ; gratuit
+      = 5 enveloppes par mois. Pièce jointe dans l'offre « API seule » : non trouvé. Envoi (`submit`)
+      depuis le compte gratuit : à tester.
+      Grille EUR (PDF Zoho, 2026-12-06), par utilisateur et par mois, mensuel / annuel : Free 0 ;
+      Standard 12 / 10 (SMS) ; Professional 20 / 16 (+ pièces jointes des signataires) ; Enterprise
+      28 / 22 (+ API et webhooks, crédits gratuits). Balises de texte : dès Free.
+      Piste : l'API crée le brouillon complet (marche en Free) et le bailleur clique « Envoyer » dans
+      l'app ; SMS et pièce jointe dépendent alors de l'abonnement de l'app, pas de l'API.
+      Offre « API seule » (page pricing-api, collée par Guilhem) : via l'API, SMS (crédits), pièces
+      jointes des signataires, workflows de signature, webhooks. `testing=true` : 50 documents de test
+      par mois avec filigrane, sans crédit, réservé aux offres Enterprise et API (pas Free). Envoi depuis
+      l'interface désactivé sur cette offre : l'envoi se fera par la CLI. Cible probable.
+      Essai `submit` avec `testing=true` depuis le compte gratuit (2026-12-06) : refusé, code 12000
+      « Achetez des crédits Zoho Sign pour envoyer des documents via API ». Rien n'est parti. Le bouton
+      « Envoyer » de l'app est bloqué lui aussi sur ce brouillon créé par l'API : en Free, aucun envoi
+      possible. Suite des essais avec des crédits (500 crédits, 50 €), en `testing=true`.
+      Offre API activée (2026-12-06) : SMS accepté (`recipient_countrycode` + `recipient_phonenumber`),
+      champs `Attachment` (`file_fields`) gardés, envoi `POST /requests/{id}/submit` avec `testing=true`
+      (champ de formulaire, une seule fois) : OK. Ordre 1-1-2 : locataire et garant reçoivent en même
+      temps (`UNOPENED`), le bailleur attend (`NOACTION`).
+      Test signé par les 3 (2026-12-06, `completed`) : `GET /requests/{id}/pdf` renvoie un **zip** (documents
+      signés + pièces jointes des signataires en fichiers séparés). Nom, mail, date : champs de formulaire
+      remplis par Zoho (nom et mail de la demande, date du jour), police ~10 pt. Paraphes ~48 x 30.
+      Signature électronique PDF par signataire + certification Zoho. Bandeau Zoho en haut (y 6 à 34).
+      **À corriger au calibrage** : la signature garde sa hauteur (50) et s'élargit (jusqu'à ~340 pt),
+      donc 3 colonnes de 180 pt se chevauchent ; les champs texte s'étendent jusqu'au bord droit de la
+      page (`text_property.is_fixed_width` à essayer).
+      Modèles modifiés (2026-12-06) : bail = saut de page avant « Signature du Bailleur », puis 3 intitulés
+      empilés (Bailleur, Preneur, `{{SIGN_GARANT}}`) séparés de 6 lignes vides ; acte = « Signature de la
+      caution : » aligné à gauche. Mesures sur un bail TEST réel (10 pages A4 + acte 1 page) : corps du
+      texte jusqu'à y 762, numéro de page en bas à droite (x 511-523, y 793-804) ; intitulés de la page de
+      signature à y 74 / 175 / 277 ; acte : intitulé à y 619. Notice d'information : 17 pages US Letter
+      (612 x 792), texte jusqu'à y 734. Placement retenu pour l'essai : paraphes y 768, x 330 / 385 / 440
+      (notice : y 745, x 430 / 485) ; encart = signature (72, haut + 16, 220 x 40), nom / mail / date sur
+      une ligne à haut + 60, pièce jointe (470, haut + 18).
+      Résultat signé (2026-12-06) : aucun chevauchement ; `text_property.is_fixed_width` respecté ;
+      paraphes nets à gauche du numéro de page ; notice : 2 paraphes. Certificat d'achèvement :
+      `GET /requests/{id}/completioncertificate` (PDF). Risque restant : une signature tapée garde la
+      hauteur de la case (40) et s'élargit avec le nom ; un nom d'environ 40 caractères atteindrait la
+      pièce jointe à x 470. Correctif prévu : pièce jointe sur la ligne de l'intitulé, signature en
+      pleine largeur.
+- [ ] 2. Domaine : `SignaturePlan` (signataires, ordre, signature / paraphes par document).
+- [ ] 3. Notion : colonnes `EnvoyerSignature`, `SignatureStatut`, `SignatureId`, téléphone du locataire ;
+      schéma, fixture, mapper, `record_signature_status`.
+- [ ] 4. Positions : mesure sur PDF réel (pdfplumber), coordonnées en dur côté infrastructure.
+- [ ] 5. Client et adaptateur Zoho (port `SignatureService`) : token en cache, upload, champs, envoi.
+- [ ] 6. Drive : retrouver bail, acte et annexes du bien.
+- [ ] 7. Use case `RequestLeaseSignature`, CLI `--signature` / `--dry-run`, refus si `SignatureId` existe.
+- [ ] 8. Essai réel sur la ligne TEST : brouillon vérifié dans Zoho, puis envoi avec accord.
+
+Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
+le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer
+le contrat Visale des annexes du bail (texte `{{DOC_VISA}}` et clause Visale qui le dit « joint en
+annexe »).
+
 ## Prochaines étapes
 
 - [ ] Redéployer la Lambda : 3 paramètres SSM + droit IAM (README), zip sans secret, déclencheur quotidien
       à 22 h (l'ancienne Lambda ne fonctionne plus).
 - [ ] Supprimer `~/.config/baux-generateur/token.pickle` (converti en `token.json`).
-- [ ] Décider : remplacer aussi le bail et l'attestation à la regénération (doublons aujourd'hui).
 - [ ] Notion : une `{DATE_FIN}` vaut « 31 juin 2025 » (date inexistante, ligne rejetée si une action y est
       cochée) ; une ligne a 2025 coché dans `ANNEES` alors que l'arrivée est en 2026.
 - [ ] Modèle de quittance (optionnel) : « au {{JOUR_FIN_QUITTANCE}} » au lieu de « au {{NOMBRE_JOUR_MOIS}} »
@@ -40,6 +137,8 @@ par Gmail via une Lambda AWS, avec un code présentable en entretien et de vrais
 - Formats : montants « 1048,50 » ; surfaces et volumes = nombres dans Notion, unité dans le modèle.
 - Mapper Notion strict : type de bail et garantie obligatoires, aucune interprétation d'un champ vide.
 - Secrets : `.env` et `token.json` locaux lus par la CLI ; SSM pour la Lambda ; jeton Google en JSON.
+- Regénérer un document le remplace dans Drive (même ID, historique Drive) ; les doublons vont à la
+  corbeille. Raison : un seul fichier par document, condition de l'envoi en signature (2026-12-06).
 - Identifiants Notion/Drive de `src/conf/info_apis.py` publiés : rien n'est partagé par lien.
 - Publication : un seul commit (état final vérifié contre toutes les données réelles de Notion), auteur en
   adresse GitHub masquée. Raison : un historique purgé par motifs avait laissé un reste d'adresse.

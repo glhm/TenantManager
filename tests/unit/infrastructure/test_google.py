@@ -156,18 +156,28 @@ class FakeDrive:
         content = media_body.getbytes(0, media_body.size()) if media_body else b""
         return _Request({"id": self.add(body["name"], body["parents"][0], body["mimeType"], content)})
 
+    def update(self, fileId, body=None, media_body=None, fields=None):
+        self.calls.append(("update", fileId))
+        item = self.items[fileId]
+        if media_body is not None:
+            item["content"] = media_body.getbytes(0, media_body.size())
+        if body and body.get("trashed"):
+            item["trashed"] = True
+        return _Request({"id": fileId})
+
     def get_media(self, fileId):
         return _Request(self.items[fileId]["content"])
 
     def list(self, q, fields, pageSize=None, pageToken=None):
         parent = re.search(r"'([^']+)' in parents", q).group(1)
-        name = re.search(r"name = '([^']+)'", q)
+        name = re.search(r"name = '((?:[^'\\]|\\.)+)'", q)
         mime = re.search(r"mimeType = '([^']+)'", q)
         files = [
             {"id": i, "name": f["name"]}
             for i, f in self.items.items()
             if f["parent"] == parent
-            and (not name or f["name"] == name.group(1))
+            and not f.get("trashed")
+            and (not name or f["name"] == re.sub(r"\\(.)", r"\1", name.group(1)))
             and (not mime or f["mime"] == mime.group(1))
         ]
         return _Request({"files": files})
@@ -231,6 +241,37 @@ class TestDriveArchive:
         self.archive(drive).store(Document(DocumentKind.LEASE, make_lease()), b"%PDF")
         [item] = drive.items.values()
         assert item["parent"] == "baux"
+
+    @pytest.mark.parametrize("kind", [DocumentKind.LEASE, DocumentKind.CAUTION_ACT, DocumentKind.DEPOSIT_CERTIFICATE])
+    def test_regenerating_a_lease_document_replaces_it_in_place(self, kind):
+        drive = FakeDrive()
+        archive = self.archive(drive)
+        document = Document(kind, LEASE_WITH_DEPARTURE)
+        archive.store(document, b"%PDF-v1")
+        [first_id] = drive.items
+        archive.store(document, b"%PDF-v2")
+
+        assert list(drive.items) == [first_id]  # même fichier Drive : lien et historique conservés
+        assert drive.items[first_id]["content"] == b"%PDF-v2"
+
+    def test_regenerating_trashes_duplicates_left_by_the_old_code(self):
+        drive = FakeDrive()
+        name = document_name(Document(DocumentKind.LEASE, make_lease()))
+        kept, duplicate = drive.add(name, "baux"), drive.add(name, "baux")
+        other_tenant = drive.add("Bail_location_Paul_Martin", "baux")
+
+        self.archive(drive).store(Document(DocumentKind.LEASE, make_lease()), b"%PDF-new")
+
+        assert drive.items[kept]["content"] == b"%PDF-new"
+        assert drive.items[duplicate].get("trashed") is True  # corbeille, pas suppression définitive
+        assert not drive.items[other_tenant].get("trashed")
+        assert len(drive.items) == 3
+
+    def test_name_with_apostrophe_is_escaped_in_the_drive_query(self):
+        drive = FakeDrive()
+        drive.add("Bail_l'exemple", "baux")
+        [found] = self.archive(drive)._list("baux", name="Bail_l'exemple")
+        assert found.name == "Bail_l'exemple"
 
     def test_find_and_delete_only_touch_the_given_month(self):
         drive = FakeDrive()

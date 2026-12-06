@@ -33,7 +33,10 @@ class DocumentRenderer(ABC):
 class DocumentArchive(ABC):
     @abstractmethod
     def store(self, document: Document, pdf: bytes) -> None:
-        """Range le PDF à sa place (dossier des baux, dossier des quittances du bien...)."""
+        """Range le PDF à sa place (dossier des baux, dossier des quittances du bien...).
+
+        Un document déjà rangé sous le même nom est remplacé : regénérer ne crée pas de doublon.
+        """
 
     @abstractmethod
     def find_receipts(self, lease: Lease, month: Month) -> List[StoredFile]:

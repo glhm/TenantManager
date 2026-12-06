@@ -162,7 +162,9 @@ Retenus, parce qu'ils résolvent un problème réel ici :
 
 - Février compte 29 jours les années bissextiles (l'ancien code comptait toujours 28).
 - Regénérer les quittances d'un mois remplace les anciennes au lieu de créer des doublons (les doublons
-  faisaient échouer l'envoi : « plusieurs fichiers trouvés »).
+  faisaient échouer l'envoi : « plusieurs fichiers trouvés »). De même, regénérer le bail, l'acte de
+  caution ou l'attestation remplace le fichier existant (même ID Drive, ancienne version dans l'historique
+  Drive) ; les doublons laissés par l'ancien code partent à la corbeille.
 - La suppression des quittances postérieures au départ fonctionne aussi pour les mois 1 à 9 (la regex de
   l'ancien code ne les trouvait pas).
 - Arrivée et départ dans le même mois : la quittance est calculée sur les jours réellement occupés.
