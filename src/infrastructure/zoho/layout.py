@@ -7,7 +7,8 @@ par une enveloppe signée (2026-12-06) :
 - texte jusqu'à y 762, numéro de page en bas à droite (x 511-523, y 793-804) : paraphes à y 768, à
   gauche du numéro ;
 - page de signature du bail (saut de page avant) : intitulés « Signature du Bailleur / du Preneur / du
-  garant » à y 74 / 175 / 277 ; acte : « Signature de la caution : » à y 619.
+  garant » à y 74 / 175 / 277 ; acte : « Signature de la caution : » à y 638 (remesuré le 2026-12-06
+  après l'ajout du plafond de la caution).
 
 Annexes (diagnostics, notice) : PDF de toutes tailles, donc positions en pourcentage de la page.
 """
@@ -31,7 +32,7 @@ MEASURED_PAGES = {EnvelopePart.CAUTION_ACT: 1}
 
 BLOCK_TOP = {
     EnvelopePart.LEASE: {LANDLORD: 74, TENANT: 175, GUARANTOR: 277},
-    EnvelopePart.CAUTION_ACT: {GUARANTOR: 619},
+    EnvelopePart.CAUTION_ACT: {GUARANTOR: 638},
 }
 
 # Notice d'information (US Letter 612 x 792) : paraphes à x 430 / 485, y 745, ramenés en pourcentage.

@@ -15,6 +15,7 @@ from src.domain.receipt import Receipt, ReceiptKind
 from src.domain.rent import Rent, RentShare
 
 SECURITY_DEPOSIT_IN_MONTHS_OF_RENT = 2  # « deux loyers hors charges », clause du bail
+CAUTION_YEARS = 8  # durée de l'engagement de la caution, écrite dans le modèle d'acte (« 8 ans »)
 
 
 class LeaseType(Enum):
@@ -79,6 +80,12 @@ class Lease:
     def amount_due_at_signing(self) -> Money:
         """Versé à la remise des clés : premier mois au prorata + dépôt de garantie."""
         return self.first_month_share.total + self.security_deposit
+
+    @property
+    def caution_cap(self) -> Money:
+        """Plafond de l'engagement de la caution (art. 2297 C. civ. : montant exigé en lettres et en
+        chiffres) : loyer charges comprises sur toute la durée de l'engagement."""
+        return self.rent.total * (12 * CAUTION_YEARS)
 
     def requires_caution_act(self) -> bool:
         return self.guarantor is not None and self.guarantor.requires_caution_act()

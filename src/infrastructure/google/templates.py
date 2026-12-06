@@ -18,7 +18,7 @@ from src.domain.money import Money
 from src.domain.parties import Guarantor, PhysicalGuarantor
 from src.domain.receipt import Receipt, ReceiptKind
 from src.domain.rent import ChargeKind
-from src.infrastructure.french import format_date, month_name
+from src.infrastructure.french import amount_in_words, format_date, month_name
 
 Placeholders = Dict[str, str]
 
@@ -36,6 +36,7 @@ TEMPLATE_PLACEHOLDERS: Dict[DocumentKind, FrozenSet[str]] = {
     DocumentKind.CAUTION_ACT: frozenset({
         "NOM_GARANT", "DATE_NAISSANCE_GARANT", "LIEU_NAISSANCE_GARANT", "ADRESSE_GARANT", "NOM_LOCATAIRE",
         "ADRESSE_LOGEMENT", "DUREE_CONTRAT", "DATE_CONTRAT", "MONTANT_TOTAL", "MONTANT_TOTAL_LETTRES",
+        "MONTANT_MAX_CAUTION", "MONTANT_MAX_CAUTION_LETTRES",
     }),
     DocumentKind.DEPOSIT_CERTIFICATE: frozenset({
         "NOM_LOCATAIRE", "ADRESSE_LOGEMENT", "ANNEE_ARRIVEE", "MONTANT_GARANTIES",
@@ -112,7 +113,9 @@ def _money(lease: Lease) -> Placeholders:
         "MONTANT_LOYER": amount(rent.base),
         "MONTANT_CHARGES": amount(rent.charges.total),
         "MONTANT_TOTAL": amount(rent.total),
-        "MONTANT_TOTAL_LETTRES": rent.total_in_words,
+        "MONTANT_TOTAL_LETTRES": amount_in_words(rent.total),
+        "MONTANT_MAX_CAUTION": amount(lease.caution_cap),
+        "MONTANT_MAX_CAUTION_LETTRES": amount_in_words(lease.caution_cap),
         "MONTANT_GARANTIES": amount(lease.security_deposit),
         "NOMBRE_JOURS_PREMIER_MOIS": str(lease.first_month_days),
         "PRORATA_TOTAL_CC": amount(first.total),

@@ -31,7 +31,7 @@
   "Loyers": {
     "Loyer": "title", "{MONTANT_LOYER}": "number", "{ASSAINISSEMENT}": "number", "{EAU}": "number",
     "{CHAUFFAGE}": "number", "{ELEC}": "number", "{WIFI}": "number", "{MENAGE}": "number",
-    "{MONTANT_CHARGES}": "formula", "{MONTANT_TOTAL_LETTRES}": "text"
+    "{MONTANT_CHARGES}": "formula"
   },
   "_select_options": {
     "TypeDeBail": ["Meuble", "Etudiant"],

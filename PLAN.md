@@ -162,6 +162,19 @@ Règles retenues :
       `NOM_GARANT` vide sans garant physique ; champs Zoho Nom et Mail retirés (mail : certificat Zoho) ;
       date verrouillée. Intitulés remesurés : y inchangés (74 / 175 / 277, acte 619). Reste : un envoi de
       test pour voir le rendu signé.
+- [ ] 9. Acte de caution conforme (art. 22-1 loi de 1989 et art. 2297 C. civ., régime depuis le 1er janvier
+      2022 ; TJ Grenoble 30 mars 2026 : caution sans plafond nulle).
+      - [x] Plafond en chiffres et en lettres (2026-12-06) : loyer charges comprises × 12 × 8 ans
+        (`Lease.caution_cap`, `CAUTION_YEARS` = les « 8 ans » du modèle), balises
+        `{{MONTANT_MAX_CAUTION}}` / `{{MONTANT_MAX_CAUTION_LETTRES}}` dans le modèle d'acte. Montants en
+        lettres par `num2words` (`french.amount_in_words` ; son mode « currency » lit un entier comme des
+        centimes, non utilisé). `{MONTANT_TOTAL_LETTRES}` désormais calculé : colonne supprimée de la base
+        Loyers (accord de Guilhem). Acte TEST regénéré : 1 page, intitulé remesuré à y 638.
+      - [ ] Mention apposée par le garant lui-même (engagement, plafond en lettres et en chiffres,
+        renonciation aux bénéfices de discussion et de division) : champ texte Zoho avant la signature ;
+        scan manuscrit en plus, à décider.
+      - [ ] Avant-dernier alinéa de l'art. 22-1 reproduit dans l'acte (à vérifier sur Légifrance).
+      - [ ] Rappeler l'envoi de test `…055330` (ancien acte) et refaire un envoi complet.
 
 Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
 le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer
@@ -177,7 +190,6 @@ annexe »).
       cochée) ; une ligne a 2025 coché dans `ANNEES` alors que l'arrivée est en 2026.
 - [ ] Modèle de quittance (optionnel) : « au {{JOUR_FIN_QUITTANCE}} » au lieu de « au {{NOMBRE_JOUR_MOIS}} »
       (fin réelle le mois du départ) ; « le 8 » → `{{JOUR_EMISSION_QUITTANCE}}`.
-- [ ] `{MONTANT_TOTAL_LETTRES}` saisi à la main : le vérifier ou le générer.
 - [ ] Lambda (optionnel) : ne traiter que la page Notion qui a déclenché l'appel.
 - [ ] `docs/architecture.md` en anglais pour le repo public (optionnel).
 
@@ -189,7 +201,8 @@ annexe »).
 - Règles métier dans le domaine : prorata unique, date d'émission des quittances (le 8), textes
   juridiques et choix des clauses, texte du mail au locataire. Nommage des fichiers Drive : adaptateur
   (sérialisation, pas règle métier).
-- Formats : montants « 1048,50 » ; surfaces et volumes = nombres dans Notion, unité dans le modèle.
+- Formats : montants « 1048,50 » ; surfaces et volumes = nombres dans Notion, unité dans le modèle ;
+  montants en lettres calculés (`num2words`), plus saisis dans Notion.
 - Mapper Notion strict : type de bail et garantie obligatoires, aucune interprétation d'un champ vide.
 - Secrets : `.env` et `token.json` locaux lus par la CLI ; SSM pour la Lambda ; jeton Google en JSON.
 - Regénérer un document le remplace dans Drive (même ID, historique Drive) ; les doublons vont à la

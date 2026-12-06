@@ -93,7 +93,7 @@ class TestLayout:
                       for role in result for f in result[role]["image_fields"] if f["field_type_name"] == "Signature"}
         assert signatures == {
             ("doc-lease", LANDLORD): 74 + 16, ("doc-lease", TENANT): 175 + 16, ("doc-lease", GUARANTOR): 277 + 16,
-            ("doc-act", GUARANTOR): 619 + 16,
+            ("doc-act", GUARANTOR): 638 + 16,
         }
         attachments = {(f["document_id"], role) for role in result for f in result[role]["file_fields"]}
         assert attachments == {("doc-lease", TENANT), ("doc-act", GUARANTOR)}

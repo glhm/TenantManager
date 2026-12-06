@@ -35,6 +35,10 @@ class TestSigning:
     def test_security_deposit_is_two_months_of_rent_without_charges(self):
         assert make_lease().security_deposit == Money.of(640)
 
+    def test_caution_cap_is_the_rent_with_charges_over_the_eight_years_of_the_act(self):
+        assert make_lease().caution_cap == Money.of("408.50") * 96
+        assert make_lease().caution_cap == Money.of(39216)
+
     def test_first_month_is_prorated_from_the_arrival_day_included(self):
         lease = make_lease(arrival=date(2025, 9, 10))  # 21 jours sur 30
         assert lease.first_month_days == 21

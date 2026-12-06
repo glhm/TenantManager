@@ -60,7 +60,6 @@ class Rent:
 
     base: Money
     charges: Charges = field(default_factory=Charges)
-    total_in_words: str = ""  # mention « en toutes lettres » exigée dans le bail, saisie dans Notion
 
     def __post_init__(self) -> None:
         if self.base <= Money.zero():

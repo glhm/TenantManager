@@ -175,7 +175,7 @@ def to_rent(page: NotionPage) -> Rent:
         raise NotionMappingError(
             f"total des charges incohérent : Notion {Money.of(notion_total)}, somme des postes {charges.total}"
         )
-    return Rent(base=Money(Decimal(str(base))), charges=charges, total_in_words=page.text(Rents.TOTAL_IN_WORDS))
+    return Rent(base=Money(Decimal(str(base))), charges=charges)
 
 
 def _decimal(page: NotionPage, name: str, what: str) -> Decimal:

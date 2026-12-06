@@ -28,7 +28,6 @@ def make_rent(base: str = "320", **charges: str) -> Rent:
     return Rent(
         base=Money.of(base),
         charges=Charges({kind: Money.of(v) for kind, v in items.items()}),
-        total_in_words="Quatre cent huit euros et cinquante centimes",
     )
 
 

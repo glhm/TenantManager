@@ -114,4 +114,3 @@ class Rents:
     INTERNET = "{WIFI}"
     CLEANING = "{MENAGE}"
     CHARGES_TOTAL = "{MONTANT_CHARGES}"  # formule = somme des six postes
-    TOTAL_IN_WORDS = "{MONTANT_TOTAL_LETTRES}"

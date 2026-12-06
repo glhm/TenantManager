@@ -48,12 +48,18 @@ class TestPlaceholders:
         assert values["DATE_FIN"] == "9 Septembre 2026"
         assert values["MONTANT_LOYER"] == "320,00"
         assert values["MONTANT_TOTAL"] == "408,50"
+        assert values["MONTANT_TOTAL_LETTRES"] == "quatre cent huit euros et cinquante centimes"
         assert values["MENAGE"] == "8,50"
         assert values["PRORATA_TOTAL_CC"] == "285,95"
         assert values["TOTAL_1ER_MOIS"] == "925,95"
         assert values["MONTANT_GARANTIES"] == "640,00"
         assert values["DUREE_CONTRAT"] == "1 an"
         assert "Paul Martin" in values["LA_CAUTION"] and "Rennes" in values["CAUTIONNEMENT"]
+
+    def test_caution_act_states_the_cap_in_figures_and_in_words(self):
+        values = build_placeholders(Document(DocumentKind.CAUTION_ACT, make_lease()))
+        assert values["MONTANT_MAX_CAUTION"] == "39216,00"
+        assert values["MONTANT_MAX_CAUTION_LETTRES"] == "trente-neuf mille deux cent seize euros"
 
     def test_measures_are_plain_french_numbers_the_template_carries_the_unit(self):
         values = build_placeholders(Document(DocumentKind.LEASE, make_lease()))

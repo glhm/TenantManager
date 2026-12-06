@@ -128,7 +128,6 @@ def rent_page(page_id: str = "rent-1", charges_total: float = 88.5) -> Dict[str,
             "{WIFI}": number(6),
             "{MENAGE}": number(8.5),
             "{MONTANT_CHARGES}": formula_number(charges_total),
-            "{MONTANT_TOTAL_LETTRES}": text("Quatre cent huit euros et cinquante centimes"),
         },
     )
 
