@@ -71,7 +71,7 @@ class Signer:
     email: str
     signing_order: int
     phone: Optional[PhoneNumber] = None
-    identity_document_required: bool = False  # pièce d'identité jointe à la signature
+    identity_document_required: bool = False  # joint sa pièce d'identité (une fois, voir PartSigning)
 
     @property
     def verification(self) -> Verification:
@@ -93,8 +93,9 @@ class PartSigning:
 
     part: EnvelopePart
     initialled_by: Tuple[SignerRole, ...]  # paraphe en bas de chaque page
-    signed_by: Tuple[SignerRole, ...]  # encart complet : signature, nom, mail, date, pièce jointe
+    signed_by: Tuple[SignerRole, ...]  # encart complet : signature, nom, mail, date
     initials_on_last_page: bool = True  # la page de signature du bail n'a pas de paraphes
+    identity_document_by: Tuple[SignerRole, ...] = ()  # pièce d'identité jointe dans l'encart de ce document
 
 
 @dataclass(frozen=True)
@@ -105,7 +106,8 @@ class SignaturePlan:
     - Chaque signataire paraphe chaque page du bail et de l'acte, sauf la page de signature du bail.
     - Les annexes sont paraphées par le locataire et le garant, pas par le bailleur.
     - Le garant physique signe l'acte de caution avec le même encart que le bail.
-    - Locataire et garant joignent leur pièce d'identité ; vérification par SMS si un numéro est connu.
+    - Locataire et garant joignent leur pièce d'identité, une seule fois : le locataire sur le bail, le
+      garant sur l'acte de caution. Vérification par SMS si un numéro est connu.
     """
 
     signers: Tuple[Signer, ...]
@@ -125,9 +127,11 @@ class SignaturePlan:
 
         everyone = tuple(s.role for s in signers)
         others = tuple(role for role in everyone if role is not SignerRole.LANDLORD)
-        parts = [PartSigning(EnvelopePart.LEASE, everyone, everyone, initials_on_last_page=False)]
-        if lease.requires_caution_act():
-            parts.append(PartSigning(EnvelopePart.CAUTION_ACT, everyone, (SignerRole.GUARANTOR,)))
+        parts = [PartSigning(EnvelopePart.LEASE, everyone, everyone, initials_on_last_page=False,
+                             identity_document_by=(SignerRole.TENANT,))]
+        if lease.requires_caution_act():  # garant physique : il joint sa pièce d'identité sur l'acte
+            parts.append(PartSigning(EnvelopePart.CAUTION_ACT, everyone, (SignerRole.GUARANTOR,),
+                                     identity_document_by=(SignerRole.GUARANTOR,)))
         parts.append(PartSigning(EnvelopePart.ANNEX, others, ()))
         return cls(tuple(signers), tuple(parts))
 

@@ -78,6 +78,9 @@ class TestDocuments:
         assert act.signed_by == (GUARANTOR,)
         assert act.initials_on_last_page  # une seule page : paraphes et encart du garant
 
+        assert lease.identity_document_by == (TENANT,)
+        assert act.identity_document_by == (GUARANTOR,)  # une seule pièce d'identité pour le garant
+
         annex = plan.part(EnvelopePart.ANNEX)
         assert annex.initialled_by == (TENANT, GUARANTOR)  # pas le bailleur
         assert annex.signed_by == ()

@@ -79,9 +79,7 @@ def fields_for(plan: SignaturePlan, documents: Sequence[PlacedDocument], action_
         placer = _Placer(document, index, action_ids, fields)
         _initials(placer, part)
         for role in part.signed_by:
-            signer = plan.signer(role)
-            assert signer is not None
-            placer.block(role, BLOCK_TOP[document.part][role], signer.identity_document_required)
+            placer.block(role, BLOCK_TOP[document.part][role], role in part.identity_document_by)
     return fields
 
 

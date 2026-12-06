@@ -31,8 +31,8 @@ Règles retenues :
   paraphes du locataire et du garant sur chaque page, pas du bailleur (il en signe beaucoup).
 - Page de signature du bail : signataires **en lignes** (un bloc pleine largeur par signataire), pas en
   colonnes. Raison : Zoho garde la hauteur de la case et élargit la signature, 3 colonnes se chevauchent.
-- Encart sous chaque signature : nom, mail, date de signature (Zoho), signature, pièce d'identité en pièce
-  jointe obligatoire (locataire et garant). Pas de lieu, pas de « lu et approuvé » (retiré des modèles).
+- Encart sous chaque signature : nom, mail, date de signature (Zoho), verrouillés, et signature. Pièce
+  d'identité en pièce jointe obligatoire, une fois : locataire sur le bail, garant sur l'acte. Pas de lieu, pas de « lu et approuvé » (retiré des modèles).
 - Vérification par SMS pour le locataire et le garant ; mail seul si l'offre Zoho ne le permet pas.
 - Positions des champs : coordonnées en dur, mesurées sur un PDF réel avec une lib (pdfplumber), puis
   ajustées par itérations de brouillons Zoho (`--dry-run`).
@@ -150,6 +150,9 @@ Règles retenues :
       statut `recalled`) ; nouvel envoi de test complet : garant physique, bien n°1, bail + acte +
       diagnostic + notice, 3 signataires (locataire et garant en même temps par SMS, bailleur ensuite),
       champs verrouillés ; Notion `Envoyé` + ID. Reste : signer, puis contrôler le PDF signé.
+      Décision (2026-12-06) : pièce d'identité demandée une seule fois par signataire : locataire sur le
+      bail, garant sur l'acte seulement (`PartSigning.identity_document_by`). L'envoi `…052750` date
+      d'avant (garant : 2 pièces jointes).
 
 Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
 le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer

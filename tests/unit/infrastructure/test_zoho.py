@@ -75,6 +75,12 @@ class TestLayout:
         names = [f["field_name"] for f in all_fields(result)]
         assert len(names) == len(set(names))
 
+    def test_each_identity_document_is_asked_once_tenant_on_the_lease_guarantor_on_the_act(self):
+        result = fields(plan())
+        attachments = {role: [f["document_id"] for f in result[role]["file_fields"]] for role in result}
+        assert attachments == {TENANT: ["doc-lease"], GUARANTOR: ["doc-act"], LANDLORD: []}
+        assert all(f["is_mandatory"] for role in result for f in result[role]["file_fields"])
+
     def test_name_email_and_date_cannot_be_edited_by_the_signer(self):
         text_and_dates = [f for f in all_fields(fields(plan())) if f["field_type_name"] in ("Name", "Email", "Date")]
         assert text_and_dates and all(f["text_property"]["is_read_only"] for f in text_and_dates)  # clé dans text_property, pas au niveau du champ (refusée : code 9043)
@@ -88,7 +94,7 @@ class TestLayout:
             ("doc-act", GUARANTOR): 619 + 16,
         }
         attachments = {(f["document_id"], role) for role in result for f in result[role]["file_fields"]}
-        assert attachments == {("doc-lease", TENANT), ("doc-lease", GUARANTOR), ("doc-act", GUARANTOR)}
+        assert attachments == {("doc-lease", TENANT), ("doc-act", GUARANTOR)}
         dates = [f for f in all_fields(result) if f["field_type_name"] == "Date"]
         assert all(f["date_format"] == "dd/MM/yyyy" and f["text_property"]["is_fixed_width"] for f in dates)
 
