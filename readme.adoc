@@ -4,7 +4,7 @@ An automated tool that manages furnished flat-share leases: it generates leases,
 deposit certificates and monthly rent receipts from tenant, guarantor and property data, and emails
 each month's receipt to the tenant.
 Connected to **Notion** for data management, **Google Docs / Drive** for document generation and
-storage, **Gmail** for delivery, and deployed on **AWS Lambda**.
+storage, **Gmail** for delivery, **Zoho Sign** for electronic signature, and deployed on **AWS Lambda**.
 
 == Overview
 TenantManager reads tenants, guarantors, properties, rooms and rents from Notion databases. Requests are
@@ -21,6 +21,9 @@ writes the outcome back to Notion.
 - Regenerating replaces existing receipts instead of duplicating them.
 - Emails the current month's receipt and records `Success` / `Failure` in Notion; the landlord gets an
   alert when a receipt is missing, duplicated, or when a row is incomplete.
+- Sends the lease, the guarantee deed and the property's annexes for electronic signature in one Zoho
+  Sign envelope: initials on every page, SMS code, ID document upload, and the guarantor types the
+  handwritten-style statement required by French law line by line, each line checked by Zoho.
 - Lease templates are plain Google Docs with `{{PLACEHOLDER}}` fields; legal clauses live in the domain.
 
 == Use Cases
@@ -47,6 +50,15 @@ A Notion automation calls the Lambda through API Gateway, and a daily scheduler 
 
 image::images/use_case_1-drawio.svg[System Design overview]
 
+=== Use Case 4: send the lease for electronic signature
+==== Features
+- Generate the lease first, then tick `EnvoyerSignature` and run `python main.py --signature` locally.
+- One Zoho Sign envelope per lease: lease, guarantee deed (personal guarantor) and the property's annexes.
+  Tenant and guarantor sign first (SMS code, ID document), the landlord last.
+- `SignatureStatut` (`Envoyé` / `Échec`) and the envelope ID (`SignatureId`) are written back to Notion.
+- `--dry-run` creates a Zoho draft only (nothing sent, Notion unchanged); `--envoi-test` sends a
+  watermarked test envelope (Zoho `testing=true`).
+
 == Architecture
 Hexagonal architecture (ports and adapters) around a real domain model. Design notes, patterns kept and
 rejected (in French): link:docs/architecture.md[docs/architecture.md].
@@ -55,8 +67,10 @@ rejected (in French): link:docs/architecture.md[docs/architecture.md].
 src/
   domain/          Lease aggregate, Tenant, Guarantor, Property, Room, Rent, Money, Month, Period,
                    Receipt, contract clauses, legal texts — no dependency at all
-  application/     ports + use cases (GenerateLeaseDocuments, GenerateReceipts, SendMonthlyReceipt)
-  infrastructure/  driven adapters: Notion repository and mappers, Google Docs / Drive, Gmail, clock
+  application/     ports + use cases (GenerateLeaseDocuments, GenerateReceipts, SendMonthlyReceipt,
+                   RequestLeaseSignature)
+  infrastructure/  driven adapters: Notion repository and mappers, Google Docs / Drive, Gmail, Zoho Sign,
+                   INSEE rent index, clock
   entrypoints/     driving adapters: CLI, Lambda handler, composition root, settings and secrets
 main.py            historical entry points (python main.py, main.lambda_handler)
 ----
@@ -70,6 +84,8 @@ calls a use case) is enforced by `tests/unit/test_architecture.py`.
 - A Notion integration with access to the Tenants, Properties, Rooms, Guarantors and Rents databases.
 - A Google account with the Docs, Drive and Gmail APIs enabled, and an OAuth client.
 - Python 3.10 or later.
+- For electronic signature: a Zoho Sign account with API credits (the free plan cannot send through the
+  API).
 
 === Setup Steps
 1. Fill `src/conf/info_apis.py` with the IDs of your Notion databases, Google Docs templates and Drive
@@ -82,6 +98,9 @@ Locally, in `~/.config/baux-generateur/` (mode 700, override with `BAUX_CONFIG_D
   `NOM_BAILLEUR=…`, and `GOOGLE_CLIENT_SECRET_JSON=…` for the very first Google sign-in only;
 - `token.json` (mode 600): the Google OAuth token. A legacy `token.pickle` in this folder is converted
   automatically on first run (same token, no new consent).
+
+Zoho Sign credentials are read from `~/.config/zoho-sign/.env` (override with `ZOHO_SIGN_CONFIG_DIR`):
+`ZOHO_ACCOUNTS_URL`, `ZOHO_SIGN_URL`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`.
 
 On AWS Lambda, secrets come from SSM Parameter Store under `/baux-generateur/` (override with
 `SSM_PREFIX`):
@@ -107,6 +126,8 @@ python -m venv venv
 venv/bin/pip install -r requirements-dev.txt     # Windows: venv\Scripts\pip
 python main.py                    # process every request ticked in Notion
 python main.py --envoi-seulement  # only send receipts (what the Lambda does)
+python main.py --signature        # send the leases ticked `EnvoyerSignature` for signature
+python main.py --signature --dry-run     # Zoho draft only, nothing sent
 python -m pytest                  # unit tests, no network access
 ----
 

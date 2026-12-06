@@ -5,9 +5,12 @@
 Générer les baux et quittances depuis Notion (Google Docs/Drive) et envoyer automatiquement les quittances
 par Gmail via une Lambda AWS, avec un code présentable en entretien et de vrais objets métier pour itérer.
 
-## État (2026-12-01)
+## État (2026-12-06)
 
-- **v1.0.0** : refactoring terminé (architecture hexagonale, `docs/architecture.md`), 143 tests unitaires.
+- **v2.1.0** (2026-12-06) : signature électronique Zoho Sign (`--signature`), acte de caution conforme
+  (plafond, mention tapée par le garant, art. 22-1), IRL de référence lu à l'INSEE, regénération qui
+  remplace les documents. 285 tests unitaires. Détail : section « Signature électronique » ci-dessous.
+- **v1.0.0** (2026-12-01) : refactoring terminé (architecture hexagonale, `docs/architecture.md`), 143 tests unitaires.
 - Validé en réel sur un locataire fictif : bail, attestation, quittances au prorata, regénération sans
   doublon de quittance, envoi Gmail et statut `Success` écrit dans Notion. Un bail réel regénéré et comparé
   à l'ancienne version : identique hors changements voulus, et un bug de l'ancien code corrigé (date de
@@ -15,7 +18,7 @@ par Gmail via une Lambda AWS, avec un code présentable en entretien et de vrais
 - Repo public `glhm/TenantManager` : un seul commit (v1.0.0), sans l'historique d'origine ; l'ancien repo
   `glhm/Baux_Generateur` reste privé et garde tout l'historique.
 
-## Feature en cours : signature électronique Zoho Sign (2026-12-06)
+## Signature électronique Zoho Sign (livrée en v2.1.0, 2026-12-06)
 
 But : remplacer le travail manuel (chercher le bail dans Drive, le charger dans Zoho, poser paraphes et
 encarts) par une commande. Déclenchement : case `EnvoyerSignature` cochée dans Notion, puis CLI lancée en
@@ -241,8 +244,33 @@ Règles retenues :
         TEST regénéré : « 3ᵉ trimestre 2026, Journal officiel du 16 Octobre 2026, 148,06 ».
         Attention : le modèle de bail est partagé avec `main`, dont le code laisserait ces balises.
 
-Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, retirer le contrat Visale des annexes du bail (texte `{{DOC_VISA}}` et clause Visale qui le
-dit « joint en annexe »).
+### À faire plus tard (signature)
+
+- [ ] Finir le parcours de l'envoi de test `…056729` (ligne fausse refusée, infobulles sur PC, signature),
+      puis contrôler le PDF signé.
+- [ ] Mail d'invitation Zoho : aujourd'hui un seul message (`notes`) pour tous les signataires, avec les
+      consignes du locataire, du garant et du bailleur. Le séparer : un message personnel par signataire
+      (piste : `private_notes` de chaque action Zoho, à vérifier sur un brouillon).
+- [ ] Mail Zoho reçu : « Guilhem Gerbault de None vous demande de signer Bail de location - … de None ».
+      « None » : nom d'organisation vide dans le compte Zoho (probable, à vérifier dans les réglages du
+      compte) ou valeur Python `None` passée à l'API ; corriger, et revoir le titre de l'enveloppe
+      (`signature_invitation`, « Bail de location - <locataire> »).
+- [ ] Relire la synthèse juridique (`~/workspace/media/baux-generateur/juridique/`
+      `2026-12-06-cautionnement-signature-electronique-synthese.pdf`, hors git) et lister ce qui manque.
+      Points déjà repérés :
+      - durée de 8 ans : date de fin écrite dans l'acte et couverture expresse des reconductions et
+        renouvellements (art. 2294 ; Cass. 1re civ., 4 octobre 2000) ;
+      - preuve de la remise du bail à la caution (bail dans la même enveloppe : à dire dans l'acte ?) ;
+      - niveau de signature réellement fourni par l'offre Zoho (simple, avancée, qualifiée) et preuves à
+        conserver : certificat d'achèvement, journal, pièces d'identité (avec le PDF signé dans Drive) ;
+      - pendant le bail : commandement de payer signifié au garant sous 15 jours (art. 24) ; information
+        annuelle avant le 31 mars (art. 2302) et avis de premier incident (art. 2303), par prudence en
+        meublé (LMNP, risque de « créancier professionnel ») ; fiche patrimoine et revenus du garant
+        (art. 2300).
+- [ ] PDF signé rangé dans Drive (avec le certificat d'achèvement) et statut `Signé` dans Notion.
+- [ ] Annulation d'une enveloppe par la CLI (aujourd'hui : `POST /requests/{id}/recall` à la main).
+- [ ] Retirer le contrat Visale des annexes du bail (texte `{{DOC_VISA}}` et clause Visale qui le dit
+      « joint en annexe »).
 
 ## Prochaines étapes
 

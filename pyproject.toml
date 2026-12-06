@@ -1,7 +1,7 @@
 [project]
 name = "tenant-manager"
-version = "1.0.0"
-description = "Génère baux et quittances depuis Notion (Google Docs/Drive) et envoie les quittances par Gmail."
+version = "2.1.0"
+description = "Génère baux et quittances depuis Notion (Google Docs/Drive), envoie les quittances par Gmail et les baux en signature Zoho Sign."
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]
