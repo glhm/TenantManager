@@ -8,16 +8,16 @@ par une enveloppe signée (2026-12-06) :
   gauche du numéro ;
 - page de signature du bail (saut de page avant) : intitulés « Signature du Bailleur / du Preneur / du
   garant » à y 74 / 175 / 277 ;
-- acte (2 pages, saut de page avant l'article 22-1, mesuré le 2026-12-06) : la mention de la caution, en
-  10 pt, imprime une ligne tous les 41,4 points à partir de y 276, chacune suivie d'une ligne vide où le
-  garant la recopie ; toujours 8 lignes (complétées par des lignes vides), donc « Signature de la
-  caution : » reste à y 607.
-
+- acte (2 pages, saut de page avant l'article 22-1, mesuré le 2026-12-06) : la mention de la caution,
+  8 phrases numérotées en 9 pt, finit à y 416 ; la zone vide réservée aux champs de saisie va jusqu'à la
+  légende (y 618) ; « Signature de la caution : » à y 662. Une phrase tient toujours sur une ligne (longueur
+  bornée par le domaine), donc ces positions ne bougent pas.
 Annexes (diagnostics, notice) : PDF de toutes tailles, donc positions en pourcentage de la page.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from src.domain.signature import EnvelopePart, PartSigning, SignaturePlan, SignerRole
@@ -35,14 +35,15 @@ MEASURED_PAGES = {EnvelopePart.CAUTION_ACT: 2}
 
 BLOCK_TOP = {
     EnvelopePart.LEASE: {LANDLORD: 74, TENANT: 175, GUARANTOR: 277},
-    EnvelopePart.CAUTION_ACT: {GUARANTOR: 607},
+    EnvelopePart.CAUTION_ACT: {GUARANTOR: 662},
 }
 
-# Mention de la caution : un champ de saisie sous chaque ligne imprimée, avec la ligne en infobulle.
-MENTION_FIRST_Y = 288
-MENTION_LINE_PITCH = 41.4
+# Mention de la caution : un champ de saisie par phrase, sous le bloc imprimé. Le texte tapé s'écrit en bleu
+# (la légende de l'acte le dit) et Zoho refuse une phrase qui n'est pas celle attendue.
+MENTION_FIRST_Y = 424
+MENTION_PITCH = 24
 MENTION_FIELD = (72, 451, 20)  # x, largeur, hauteur
-MENTION_TEXT = {"text_property": {"is_fixed_width": True, "font_size": 10}}
+MENTION_TEXT = {"text_property": {"is_fixed_width": True, "font_size": 9, "font_color": "1F4E9F"}}
 
 # Notice d'information (US Letter 612 x 792) : paraphes à x 430 / 485, y 745, ramenés en pourcentage.
 ANNEX_INITIAL_X_PCT = {TENANT: 70.3, GUARANTOR: 79.2}
@@ -52,6 +53,16 @@ ANNEX_INITIAL_SIZE_PCT = (7.8, 3.3)
 # Date de signature : remplie par Zoho, non modifiable. Le nom du signataire est écrit dans le modèle, sur
 # la ligne de l'intitulé (un champ Nom en lecture seule reste vide chez Zoho, constaté le 2026-12-06).
 LOCKED_DATE = {"text_property": {"is_fixed_width": True, "font_size": 9, "is_read_only": True}}
+
+# Libellés des champs. Le nom du champ (`_Placer._name`), affiché par l'app mobile dans le champ vide, part
+# de ce libellé : l'app n'affiche pas les infobulles.
+LABELS = {
+    "Signature": "Signature",
+    "Initial": "Paraphe",
+    "Date": "Date",
+    "Textfield": "Texte",
+    "Attachment": "Pièce d'identité (recto verso)",
+}
 
 GROUPS = ("image_fields", "text_fields", "date_fields", "file_fields")
 _GROUP_OF = {
@@ -90,7 +101,7 @@ def fields_for(plan: SignaturePlan, documents: Sequence[PlacedDocument], action_
         _initials(placer, part)
         for role in part.signed_by:
             if part.mention is not None:
-                placer.mention(role, part.mention.lines)
+                placer.mention(role, part.mention.sentences)
             placer.block(role, BLOCK_TOP[document.part][role], role in part.identity_document_by)
     return fields
 
@@ -122,16 +133,16 @@ class _Placer:
         self.add(role, "Signature", page, (72, top + 16, 451, 40))
         self.add(role, "Date", page, (455, top + 60, 70, 16), date_format="dd/MM/yyyy", **LOCKED_DATE)
 
-    def mention(self, role: SignerRole, lines: Sequence[str]) -> None:
-        """Champs obligatoires où le signataire recopie la mention, ligne par ligne, avant de signer.
-        Zoho ne vérifie pas le texte saisi : le bailleur le compare avant de contresigner."""
+    def mention(self, role: SignerRole, sentences: Sequence[str]) -> None:
+        """Champs obligatoires où le signataire recopie la mention, une phrase par champ, avant de signer.
+        Le nom du champ (« Phrase 1 ») s'affiche dans le champ vide ; la phrase est aussi en infobulle."""
         page = self.document.total_pages - 1
         x, width, height = MENTION_FIELD
-        for number, line in enumerate(lines, start=1):
-            y = MENTION_FIRST_Y + (number - 1) * MENTION_LINE_PITCH
-            self.add(role, "Textfield", page, (x, y, width, height), field_label=f"Mention ligne {number}",
-                     field_name=f"Mention_{role.name}_{self._index}_{number}", description_tooltip=line,
-                     **MENTION_TEXT)
+        for number, sentence in enumerate(sentences, start=1):
+            y = MENTION_FIRST_Y + (number - 1) * MENTION_PITCH
+            self.add(role, "Textfield", page, (x, y, width, height), field_label=f"Phrase {number}",
+                     field_name=f"Phrase {number}", description_tooltip=sentence,
+                     validation=exact_copy(sentence, number), **MENTION_TEXT)
 
     def add(self, role: SignerRole, kind: str, page: int, box: Box, **extra: Any) -> None:
         # Points entiers : Zoho refuse 288.0 ou 329.4 (« You have entered too many characters », code 9011).
@@ -142,12 +153,19 @@ class _Placer:
         x, y, width, height = box
         self._append(role, kind, page, {"x_value": x, "y_value": y, "width": width, "height": height}, {})
 
+    def _name(self, role: SignerRole, kind: str, page: int) -> str:
+        """Nom unique dans l'enveloppe, lisible par le signataire : l'app l'affiche dans le champ vide."""
+        if kind == "Attachment":  # une seule par signataire
+            return f"Pièce d'identité du {role.value} (recto verso)"
+        part = self.document.part.value
+        return f"{LABELS[kind]} du {role.value}, {part} n° {self._index + 1}, page {page + 1}"
+
     def _append(self, role: SignerRole, kind: str, page: int, position: Dict[str, float],
                 extra: Dict[str, Any]) -> None:
         field: Dict[str, Any] = {
             "field_type_name": kind,
-            "field_label": kind,
-            "field_name": f"{kind}_{role.name}_{self._index}_{page}",
+            "field_label": LABELS[kind],
+            "field_name": self._name(role, kind, page),
             "document_id": self.document.document_id,
             "action_id": self._action_ids[role],
             "page_no": page,
@@ -156,6 +174,36 @@ class _Placer:
             **extra,
         }
         self._fields[role][_GROUP_OF[kind]].append(field)
+
+
+_SPACE = r"\s"  # espace, tabulation, et espaces insécables pour le moteur JavaScript de Zoho
+_APOSTROPHE = "['\u2019]"
+_REGEX_SPECIAL = set("\\^$.|?*+()[]{}/")
+# Limites de Zoho mesurées le 2026-12-06 (au-delà : « too many characters », code 9011).
+REGEX_MAX = 255
+ERROR_MESSAGE_MAX = 100
+
+
+def exact_copy(sentence: str, number: int) -> Dict[str, str]:
+    """Validation Zoho (`validation_type` CUSTOM) : la phrase exacte, accents, majuscules et ponctuation
+    compris. Tolère ce qui ne change pas le texte : espaces en trop, apostrophe typographique (mise d'office
+    par les téléphones), guillemets recopiés avec la phrase, espace absente avant « : »."""
+    pattern: List[str] = []
+    for char in sentence:
+        if char.isspace():
+            if not pattern or pattern[-1] != _SPACE + "+":
+                pattern.append(_SPACE + "+")
+        elif char in "'\u2019":
+            pattern.append(_APOSTROPHE)
+        else:
+            if char in ":;!?" and pattern and pattern[-1] == _SPACE + "+":
+                pattern[-1] = _SPACE + "*"
+            pattern.append("\\" + char if char in _REGEX_SPECIAL else char)
+    regex = f'^{_SPACE}*[«"]?{_SPACE}*{"".join(pattern)}{_SPACE}*[»"]?{_SPACE}*$'
+    message = f"Recopiez la phrase {number} exactement, accents et ponctuation compris."
+    if len(regex) > REGEX_MAX or len(message) > ERROR_MESSAGE_MAX:
+        raise ValueError(f"Validation de la phrase {number} trop longue pour Zoho ({len(regex)} caractères)")
+    return {"validation_type": "CUSTOM", "validation_regex": regex, "validation_error_message": message}
 
 
 def initial_count(fields: Fields, role: SignerRole, document_id: Optional[str] = None) -> int:

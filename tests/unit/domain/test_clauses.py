@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -7,7 +8,7 @@ from src.domain.clauses import CautionMention, ContractClauses, ReceiptDetail, d
 from src.domain.errors import InvalidLease
 from src.domain.lease import LeaseType
 from src.domain.period import Month
-from tests.factories import make_lease, visale_guarantor
+from tests.factories import make_lease, make_rent, visale_guarantor
 
 
 class TestContractClauses:
@@ -58,23 +59,35 @@ class TestReceiptDetail:
 
 
 class TestCautionMention:
-    def test_states_the_commitment_the_cap_in_figures_and_words_the_duration_and_the_waivers(self):
-        text = CautionMention.for_lease(make_lease()).text
-        assert text.startswith("En me portant caution solidaire de Jeanne Dupont, dans la limite de la somme de 39216,00 euros "
-                               "(trente-neuf mille deux cent seize euros) couvrant le paiement du principal et des accessoires")
-        assert "pour une durée de 8 ans" in text
-        assert "sur mes revenus et mes biens si le locataire n'y satisfait pas lui-même" in text
-        assert "En renonçant aux bénéfices de discussion et de division, je m'oblige solidairement" in text
+    def test_one_complete_sentence_per_field_meeting_article_2297(self):
+        assert CautionMention.for_lease(make_lease()).sentences == (
+            "Je me porte caution solidaire de Jeanne Dupont.",
+            "Je m'engage à payer au bailleur ce que lui doit le locataire, s'il est défaillant.",
+            "Mon engagement couvre le principal et les accessoires, pour une durée de 8 ans.",
+            "Il est limité à la somme de 39216,00 euros.",
+            "Soit en toutes lettres : trente-neuf mille deux cent seize euros.",
+            "Je renonce aux bénéfices de discussion et de division.",
+            "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",
+            "Je reconnais ne pouvoir exiger qu'il divise ses poursuites entre les cautions.",
+        )
 
-    def test_is_cut_into_short_lines_that_rebuild_the_text(self):
+    def test_text_is_the_sentences_in_order(self):
         mention = CautionMention.for_lease(make_lease())
-        assert all(len(line) <= CautionMention.LINE_CHARS for line in mention.lines)
-        assert " ".join(mention.lines) == mention.text
+        assert mention.text == " ".join(mention.sentences)
 
     def test_no_mention_without_a_caution_act(self):
         assert CautionMention.for_lease(make_lease(guarantor=visale_guarantor())) is None
         assert CautionMention.for_lease(make_lease(guarantor=None)) is None
 
-    def test_a_mention_too_long_for_the_act_is_refused(self):
-        with pytest.raises(InvalidLease, match="lignes"):
-            CautionMention("mot " * 200).lines
+    def test_a_sentence_too_long_for_one_line_of_the_act_is_refused(self):
+        with pytest.raises(InvalidLease, match="trop longue"):
+            CautionMention(("x" * (CautionMention.MAX_CHARS + 1),) * CautionMention.SENTENCES)
+
+    def test_the_act_reserves_one_field_per_sentence(self):
+        with pytest.raises(InvalidLease, match="phrases"):
+            CautionMention(("Une phrase.",) * (CautionMention.SENTENCES - 1))
+
+    def test_a_long_name_and_a_high_cap_still_fit(self):
+        tenant = replace(make_lease().tenant, full_name="Marie-Charlotte de La Rochefoucauld-Montbel")
+        lease = replace(make_lease(), tenant=tenant, rent=make_rent(base="1999.99"))  # plafond avec centimes
+        assert all(len(s) <= CautionMention.MAX_CHARS for s in CautionMention.for_lease(lease).sentences)

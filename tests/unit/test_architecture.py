@@ -62,7 +62,7 @@ def test_domain_has_no_third_party_dependency_but_num2words():
     # num2words : montants « en toutes lettres », règle métier (art. 2297 C. civ.), choix de Guilhem
     # (2026-12-06) plutôt qu'une conversion réécrite.
     allowed_roots = {"src", "__future__", "abc", "calendar", "dataclasses", "datetime", "decimal", "enum",
-                     "fractions", "re", "textwrap", "typing", "num2words"}
+                     "fractions", "re", "typing", "num2words"}
     third_party = {
         module
         for path in (SRC / "domain").rglob("*.py")

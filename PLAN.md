@@ -171,16 +171,26 @@ Règles retenues :
         centimes, non utilisé). `{MONTANT_TOTAL_LETTRES}` désormais calculé : colonne supprimée de la base
         Loyers (accord de Guilhem). Acte TEST regénéré : 1 page, intitulé remesuré à y 638.
       - [x] Mention apposée par le garant lui-même (2026-12-06, choix de Guilhem : mention tapée, sans
-        scan manuscrit ; art. 1174 C. civ.) : `CautionMention` (domaine, `clauses.py`) construit le texte
-        (engagement, plafond en chiffres et en lettres, 8 ans, renonciation aux bénéfices de discussion et
-        de division) et le coupe en lignes de 80 caractères (8 au plus). L'acte imprime chaque ligne
-        (`{{MENTION_CAUTION}}`, 10 pt, interligne 180 %) au-dessus d'une ligne vide, toujours 8 lignes
-        pour que la signature ne bouge pas ; Zoho pose sous chaque ligne un champ texte obligatoire du
-        garant, avec la ligne en infobulle (`description_tooltip`). Zoho ne vérifie pas la saisie :
-        **Guilhem compare mot pour mot avant de contresigner** (il signe en dernier).
-        Acte : 2 pages (saut de page avant l'art. 22-1), mention à partir de y 276 (une ligne tous les
-        41,4 points), « Signature de la caution » à y 607. Zoho refuse les coordonnées décimales
-        (« too many characters », code 9011) : arrondies.
+        scan manuscrit ; art. 1174 C. civ.). Refaite après le premier parcours de Guilhem (phrases en
+        double, noms techniques affichés, infobulles invisibles sur mobile) :
+        - `CautionMention` (domaine) : **8 phrases complètes**, une par champ (`legal_texts.mention_caution`),
+          100 caractères au plus (sinon `InvalidLease`). Ajout de l'art. 2297 al. 2, absent avant : la
+          caution « reconnaît ne pouvoir exiger » que le bailleur poursuive d'abord le locataire ou divise
+          ses poursuites (sinon elle garde ces bénéfices).
+        - Acte, page 2 : consigne (« recopiez … la phrase 1 dans le champ « Phrase 1 » … »), bloc des
+          phrases numérotées entre guillemets (`{{MENTION_CAUTION}}`, 9 pt, gris, italique), zone vide des
+          champs (espace de 200 pt au-dessus de la légende), légende « Le texte en bleu ci-dessus a été
+          saisi au clavier par la caution elle-même … (articles 1174 et 2297) », signature à y 662.
+        - Zoho : 8 champs « Phrase N » (y 424 + 24 n, texte bleu `1F4E9F` 9 pt), chacun avec
+          `validation: {validation_type: CUSTOM, validation_regex, validation_error_message}` (clés non
+          documentées, trouvées par essais) : Zoho refuse une phrase différente ; tolère espaces en trop,
+          apostrophe ’, guillemets, « lettres: ». Limites mesurées : regex 255, message 100 caractères.
+        - Noms de champs lisibles (l'app mobile affiche le nom dans le champ vide, pas l'infobulle) :
+          « Pièce d'identité du garant (recto verso) », « Date du locataire, bail n° 1, page 10 »…
+        - Mail d'invitation : ce que chacun doit faire (locataire, garant, bailleur).
+        - Plafond avec centimes : la phrase en lettres peut dépasser 100 caractères (86 185,92 € → 108) :
+          génération refusée. Proposé à Guilhem : arrondir le plafond à l'euro supérieur.
+        - Brouillon `…057640` de l'enveloppe TEST accepté par Zoho (2026-12-06).
       - [x] Avant-dernier alinéa de l'art. 22-1 reproduit en tête de la page 2 (texte cité de mémoire :
         **Guilhem le vérifie sur Légifrance**).
       - [x] Loyer : « ne sera pas révisé » remplacé par la clause de révision IRL du bail, mot pour mot.
@@ -189,9 +199,10 @@ Règles retenues :
         essais successifs les ont doublés) : brouillon à supprimer par Guilhem.
       - [x] Envoi de test `…055330` (ancien acte) rappelé, 8 brouillons d'essai mis à la corbeille Zoho
         (2026-12-06, accord de Guilhem). Toutes les enveloppes du compte étaient des essais TEST.
-      - [ ] Envoi de test complet `…056305` (2026-12-06, `main.py --signature --envoi-test`, ligne TEST seule,
-        préparée et lancée avec l'accord de Guilhem) : bail, acte 2 pages, 2 annexes ; garant : 6 champs de
-        mention. Guilhem teste le parcours signataire ; puis contrôler le PDF signé (texte tapé lisible).
+      - [x] Envoi de test `…056305` (ancienne mention, 6 lignes) : parcours testé par Guilhem, rendu refusé
+        (voir ci-dessus). À rappeler.
+      - [ ] Nouvel envoi de test avec la mention en 8 phrases, après accord de Guilhem ; Guilhem vérifie les
+        infobulles sur PC et le refus d'une phrase fausse ; puis contrôler le PDF signé.
 
       - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
         dans le bail et l'acte. `reference_index` (domaine) : dernier IRL paru au Journal officiel le jour

@@ -5,7 +5,6 @@ Les textes eux-mêmes sont dans legal_texts.py.
 """
 from __future__ import annotations
 
-import textwrap
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -60,18 +59,25 @@ class ContractClauses:
 
 @dataclass(frozen=True)
 class CautionMention:
-    """Mention que le garant recopie lui-même, ligne par ligne, avant de signer l'acte de caution.
+    """Mention que le garant recopie lui-même, phrase par phrase, avant de signer l'acte de caution.
 
     Sans elle, l'acte est nul (art. 2297 C. civ.). Une mention tapée dans un champ de signature électronique
-    vaut mention manuscrite (art. 1174 C. civ.). Le texte est découpé en lignes courtes : l'acte imprime
-    chaque ligne au-dessus du champ où le garant la recopie, et le bailleur compare mot pour mot avant de
-    contresigner.
+    vaut mention manuscrite (art. 1174 C. civ.). L'acte imprime les phrases numérotées, une par ligne ; le
+    garant recopie chacune dans son champ, qui refuse un texte différent.
     """
 
-    LINE_CHARS = 80  # une ligne de l'acte, un champ de saisie
-    MAX_LINES = 8  # place réservée dans l'acte
+    SENTENCES = len(texts.mention_caution)  # place réservée dans l'acte : un champ par phrase
+    MAX_CHARS = 100  # une phrase tient sur une ligne de l'acte (9 pt) et dans son champ de saisie (9 pt)
 
-    text: str
+    sentences: Tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if len(self.sentences) != self.SENTENCES:
+            raise InvalidLease(f"Mention de caution en {len(self.sentences)} phrases au lieu de {self.SENTENCES}")
+        too_long = [s for s in self.sentences if len(s) > self.MAX_CHARS]
+        if too_long:
+            raise InvalidLease(f"Phrase de la mention de caution trop longue pour l'acte ({len(too_long[0])} "
+                               f"caractères, {self.MAX_CHARS} au plus) : {too_long[0]}")
 
     @classmethod
     def for_lease(cls, lease: Lease) -> Optional[CautionMention]:
@@ -79,19 +85,17 @@ class CautionMention:
         if not lease.requires_caution_act():
             return None
         cap = lease.caution_cap
-        return cls(texts.mention_caution.format(
-            locataire=lease.tenant.full_name,
-            plafond_chiffres=cap.in_figures(),
-            plafond_lettres=cap.in_words(),
-            duree=duration_label(12 * CAUTION_YEARS),
-        ))
+        values = {
+            "locataire": lease.tenant.full_name,
+            "plafond_chiffres": cap.in_figures(),
+            "plafond_lettres": cap.in_words(),
+            "duree": duration_label(12 * CAUTION_YEARS),
+        }
+        return cls(tuple(sentence.format(**values) for sentence in texts.mention_caution))
 
     @property
-    def lines(self) -> Tuple[str, ...]:
-        lines = tuple(textwrap.wrap(self.text, self.LINE_CHARS, break_long_words=False))
-        if len(lines) > self.MAX_LINES:
-            raise InvalidLease(f"Mention de caution de {len(lines)} lignes : l'acte en prévoit {self.MAX_LINES}")
-        return lines
+    def text(self) -> str:
+        return " ".join(self.sentences)
 
 
 @dataclass(frozen=True)

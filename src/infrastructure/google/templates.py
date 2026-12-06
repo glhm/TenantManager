@@ -74,13 +74,12 @@ def amount(value: Money) -> str:
 
 
 def mention_lines(mention: Optional[CautionMention]) -> str:
-    """Mention de la caution, une ligne par paragraphe, chacune suivie d'une ligne vide où le garant la
-    recopie (champ de saisie posé par le service de signature). Toujours MAX_LINES lignes, complétées par
-    des lignes vides : la signature qui suit reste à la même hauteur quelle que soit la longueur du texte."""
+    """Mention de la caution : les phrases numérotées, entre guillemets, une par paragraphe. Toujours le
+    même nombre de lignes (une phrase par ligne, longueur bornée par le domaine), donc les champs de saisie
+    et la signature qui suivent restent à la même hauteur."""
     if mention is None:
         return ""
-    lines = mention.lines + ("",) * (CautionMention.MAX_LINES - len(mention.lines))
-    return "\n\n".join(lines)
+    return "\n".join(f"{number}. « {sentence} »" for number, sentence in enumerate(mention.sentences, start=1))
 
 
 def build_placeholders(document: Document) -> Placeholders:

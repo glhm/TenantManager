@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import replace
 from itertools import combinations
 
@@ -94,24 +95,26 @@ class TestLayout:
                       for role in result for f in result[role]["image_fields"] if f["field_type_name"] == "Signature"}
         assert signatures == {
             ("doc-lease", LANDLORD): 74 + 16, ("doc-lease", TENANT): 175 + 16, ("doc-lease", GUARANTOR): 277 + 16,
-            ("doc-act", GUARANTOR): 607 + 16,
+            ("doc-act", GUARANTOR): 662 + 16,
         }
         attachments = {(f["document_id"], role) for role in result for f in result[role]["file_fields"]}
         assert attachments == {("doc-lease", TENANT), ("doc-act", GUARANTOR)}
         dates = [f for f in all_fields(result) if f["field_type_name"] == "Date"]
         assert all(f["date_format"] == "dd/MM/yyyy" and f["text_property"]["is_fixed_width"] for f in dates)
 
-    def test_guarantor_copies_the_mention_line_by_line_above_his_signature(self):
+    def test_guarantor_copies_each_sentence_of_the_mention_in_its_own_blue_field(self):
         the_plan = plan()
         result = fields(the_plan)
-        lines = the_plan.part(EnvelopePart.CAUTION_ACT).mention.lines
+        sentences = the_plan.part(EnvelopePart.CAUTION_ACT).mention.sentences
         typed = result[GUARANTOR]["text_fields"]
-        assert [f["description_tooltip"] for f in typed] == list(lines)
+        assert [f["field_name"] for f in typed] == [f"Phrase {n}" for n in range(1, len(sentences) + 1)]
+        assert [f["description_tooltip"] for f in typed] == list(sentences)
         assert all(f["field_type_name"] == "Textfield" and f["is_mandatory"] for f in typed)
+        assert all(f["text_property"]["font_color"] == "1F4E9F" for f in typed)  # « le texte en bleu » de l'acte
+        assert [f["validation"] for f in typed] == [layout.exact_copy(s, n) for n, s in enumerate(sentences, 1)]
         assert {(f["document_id"], f["page_no"]) for f in typed} == {("doc-act", ACT_PAGES - 1)}
-        signature_y = next(f["y_coord"] for f in result[GUARANTOR]["image_fields"]
-                           if f["field_type_name"] == "Signature" and f["document_id"] == "doc-act")
-        assert all(f["y_coord"] + f["abs_height"] < signature_y for f in typed)
+        # entre le bloc imprimé (fin y 416) et la légende (y 618), au-dessus de la signature
+        assert all(416 <= f["y_coord"] and f["y_coord"] + f["abs_height"] <= 618 for f in typed)
         assert result[TENANT]["text_fields"] == result[LANDLORD]["text_fields"] == []
 
     def test_absolute_positions_are_whole_points(self):
@@ -122,8 +125,7 @@ class TestLayout:
     def test_longest_mention_still_fits_above_the_signature_block(self):
         the_plan = plan()
         act = the_plan.part(EnvelopePart.CAUTION_ACT)
-        longest = replace(act.mention, text=" ".join(["x" * 79] * CautionMention.MAX_LINES))
-        assert len(longest.lines) == CautionMention.MAX_LINES
+        longest = CautionMention(("x" * CautionMention.MAX_CHARS,) * CautionMention.SENTENCES)
         the_plan = replace(the_plan, parts=tuple(replace(p, mention=longest) if p is act else p for p in the_plan.parts))
         boxes = [(f["x_coord"], f["y_coord"], f["abs_width"], f["abs_height"]) for f in all_fields(fields(the_plan))
                  if f["document_id"] == "doc-act" and f["page_no"] == ACT_PAGES - 1]
@@ -164,6 +166,62 @@ class TestLayout:
     def test_field_names_are_unique(self):
         names = [f["field_name"] for f in all_fields(fields(plan()))]
         assert len(names) == len(set(names))
+
+    def test_field_names_tell_the_signer_what_to_do(self):
+        result = fields(plan())  # l'app mobile affiche le nom dans le champ vide, pas l'infobulle
+        assert [f["field_name"] for f in result[GUARANTOR]["file_fields"]] == ["Pièce d'identité du garant (recto verso)"]
+        assert [f["field_name"] for f in result[TENANT]["file_fields"]] == ["Pièce d'identité du locataire (recto verso)"]
+        dates = [f["field_name"] for f in result[TENANT]["date_fields"]]
+        assert dates == [f"Date du locataire, bail n° 1, page {LEASE_PAGES}"]
+
+
+class TestExactCopy:
+    SENTENCE = "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire."
+
+    def matches(self, typed, sentence=SENTENCE):
+        return re.fullmatch(layout.exact_copy(sentence, 7)["validation_regex"], typed) is not None
+
+    def test_zoho_custom_validation(self):
+        validation = layout.exact_copy(self.SENTENCE, 7)
+        assert validation["validation_type"] == "CUSTOM"
+        assert "phrase 7" in validation["validation_error_message"]
+
+    @pytest.mark.parametrize("typed", [
+        SENTENCE,
+        "Je reconnais ne pouvoir exiger du bailleur qu\u2019il poursuive d\u2019abord le locataire.",  # iPhone
+        "« Je reconnais  ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire. »",
+        " Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire. ",
+    ])
+    def test_accepts_the_same_sentence(self, typed):
+        assert self.matches(typed)
+
+    @pytest.mark.parametrize("typed", [
+        "je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",
+        "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire",
+        "Je reconnais ne pas pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",
+        "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive dabord le locataire.",
+        "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire. Et plus.",
+        "",
+    ])
+    def test_refuses_anything_else(self, typed):
+        assert not self.matches(typed)
+
+    def test_longest_sentence_stays_within_zoho_limits(self):
+        sentence = "Je reconnais qu'il l'a d'abord : " + "a b " * 40
+        sentence = sentence[:CautionMention.MAX_CHARS]
+        validation = layout.exact_copy(sentence, 8)
+        assert len(validation["validation_regex"]) <= layout.REGEX_MAX == 255
+        assert len(validation["validation_error_message"]) <= layout.ERROR_MESSAGE_MAX
+
+    def test_figures_letters_and_accents_must_be_exact(self):
+        figures = "Il est limité à la somme de 39216,00 euros."
+        assert self.matches(figures, figures)
+        assert not self.matches("Il est limité à la somme de 39 216,00 euros.", figures)
+        assert not self.matches("Il est limite a la somme de 39216,00 euros.", figures)
+        assert not self.matches("Il est limité à la somme de 39216.00 euros.", figures)  # le point n'est pas joker
+        letters = "Soit en toutes lettres : trente-neuf mille deux cent seize euros."
+        assert self.matches("Soit en toutes lettres: trente-neuf mille deux cent seize euros.", letters)
+        assert not self.matches("Soit en toutes lettres : trente neuf mille deux cent seize euros.", letters)
 
 
 class FakeResponse:

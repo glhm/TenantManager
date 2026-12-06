@@ -27,13 +27,28 @@ def receipt_cover_letter(tenant: Tenant, month: Month, landlord_name: str) -> Co
 
 
 def signature_invitation(lease: Lease, landlord_name: str) -> CoverLetter:
-    """Titre de l'enveloppe de signature et mot joint à l'invitation envoyée aux signataires."""
-    act = " et l'acte de cautionnement" if lease.requires_caution_act() else ""
+    """Titre de l'enveloppe de signature et mot joint à l'invitation, le même pour tous les signataires :
+    il dit ce que chacun doit faire."""
+    with_act = lease.requires_caution_act()
+    lease_text = f"le bail de location du logement situé {lease.property.address}"
+    documents = f"{lease_text}, l'acte de cautionnement et leurs annexes" if with_act else f"{lease_text} et ses annexes"
+    steps = [
+        f"{lease.tenant.full_name}, locataire : paraphez chaque page, joignez votre pièce d'identité (carte "
+        "d'identité ou passeport, recto verso), puis signez le bail."
+    ]
+    if with_act:
+        steps.append(
+            f"{lease.guarantor.full_name}, garant : paraphez chaque page, puis, dans l'acte de cautionnement, "
+            "recopiez au clavier chaque phrase numérotée de la mention dans le champ du même numéro, à "
+            "l'identique. Joignez votre pièce d'identité (recto verso), puis signez le bail et l'acte."
+        )
+    steps.append("Moi, bailleur : je signe en dernier, une fois vos signatures reçues.")
     return CoverLetter(
         subject=f"Bail de location - {lease.tenant.full_name}",
         body=(
-            f"Bonjour,\n\nVoici le bail de location{act} du logement situé {lease.property.address}, avec ses "
-            "annexes, à signer en ligne. Chaque page est à parapher ; une pièce d'identité est demandée au moment "
-            f"de la signature. Je signe en dernier.\n\nBien à vous,\n{landlord_name}"
+            f"Bonjour,\n\nVoici, à signer en ligne, {documents}. Un code de vérification vous sera envoyé "
+            "pour ouvrir les documents.\n\n"
+            "Ce que chacun doit faire :\n\n" + "\n\n".join(f"- {step}" for step in steps)
+            + f"\n\nBien à vous,\n{landlord_name}"
         ),
     )
