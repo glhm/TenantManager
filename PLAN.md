@@ -132,6 +132,13 @@ Règles retenues :
       `testing=true`). Identifiants lus dans `~/.config/zoho-sign/.env` (`ZOHO_SIGN_CONFIG_DIR`), hors
       du `repr`. Paraphes des annexes : locataire et garant sur toutes les pages, dernière comprise (test).
 - [ ] 8. Essai réel sur la ligne TEST : brouillon vérifié dans Zoho, puis envoi avec accord.
+      Préparation (2026-12-06) : garant fictif dans Garants (alias Gmail, téléphone de test), ligne TEST
+      en garantie physique, mail en alias, bien n°2 ; bail et acte TEST regénérés (ligne TEST seule).
+      `--signature --dry-run` : brouillon créé en 23 s avec le diagnostic de 21,8 Mo (91 pages) ;
+      4 documents, 119 / 120 / 11 champs (locataire / garant / bailleur), SMS pour locataire et garant.
+      **Pourcentages acceptés** : Zoho les convertit en points (x 430 / 485, y 745 sur ce diagnostic US
+      Letter, comme la notice). Diagnostic du bien n°1 : formats mélangés (107 pages A4, 14 A3 paysage,
+      1 plus grande) : conversion par page à vérifier sur un brouillon de ce bien.
 
 Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
 le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer
