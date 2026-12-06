@@ -7,7 +7,7 @@ par Gmail via une Lambda AWS, avec un code présentable en entretien et de vrais
 
 ## État (2026-12-06)
 
-- **v2.1.0** (2026-12-06) : signature électronique Zoho Sign (`--signature`), acte de caution conforme
+- **v1.1.0** (2026-12-06) : signature électronique Zoho Sign (`--signature`), acte de caution conforme
   (plafond, mention tapée par le garant, art. 22-1), IRL de référence lu à l'INSEE, regénération qui
   remplace les documents. 285 tests unitaires. Détail : section « Signature électronique » ci-dessous.
 - **v1.0.0** (2026-12-01) : refactoring terminé (architecture hexagonale, `docs/architecture.md`), 143 tests unitaires.
@@ -18,7 +18,7 @@ par Gmail via une Lambda AWS, avec un code présentable en entretien et de vrais
 - Repo public `glhm/TenantManager` : un seul commit (v1.0.0), sans l'historique d'origine ; l'ancien repo
   `glhm/Baux_Generateur` reste privé et garde tout l'historique.
 
-## Signature électronique Zoho Sign (livrée en v2.1.0, 2026-12-06)
+## Signature électronique Zoho Sign (livrée en v1.1.0, 2026-12-06)
 
 But : remplacer le travail manuel (chercher le bail dans Drive, le charger dans Zoho, poser paraphes et
 encarts) par une commande. Déclenchement : case `EnvoyerSignature` cochée dans Notion, puis CLI lancée en
