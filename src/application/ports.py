@@ -9,7 +9,15 @@ from abc import ABC, abstractmethod
 from datetime import date
 from typing import List
 
-from src.application.messages import Document, Email, LoadedLeases, SendingStatus, SignatureStatus, StoredFile
+from src.application.messages import (
+    Document,
+    Email,
+    LoadedLeases,
+    SendingStatus,
+    SignatureEnvelope,
+    SignatureStatus,
+    StoredFile,
+)
 from src.domain.lease import Lease
 from src.domain.period import Month
 
@@ -73,3 +81,17 @@ class Clock(ABC):
     @abstractmethod
     def today(self) -> date:
         """Date du jour."""
+
+
+class SignatureError(Exception):
+    """L'enveloppe n'a pas pu être créée ou envoyée."""
+
+
+class SignatureService(ABC):
+    @abstractmethod
+    def send(self, envelope: SignatureEnvelope, *, draft: bool = False) -> str:
+        """Crée l'enveloppe, pose les champs et l'envoie aux signataires ; renvoie son identifiant.
+
+        En brouillon, rien n'est envoyé : l'enveloppe reste à relire dans le service de signature.
+        Lève SignatureError en cas d'échec.
+        """

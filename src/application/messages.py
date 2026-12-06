@@ -7,6 +7,7 @@ from typing import List, Optional, Tuple
 
 from src.domain.lease import Lease
 from src.domain.receipt import Receipt
+from src.domain.signature import EnvelopePart, SignaturePlan
 
 
 class SendingStatus(Enum):
@@ -109,3 +110,30 @@ class Email:
     subject: str
     body: str
     attachment: Optional[Attachment] = None
+
+
+@dataclass(frozen=True)
+class EnvelopeDocument:
+    """Un PDF de l'enveloppe de signature, avec son rôle (bail, acte, annexe)."""
+
+    part: EnvelopePart
+    filename: str
+    content: bytes
+
+
+@dataclass(frozen=True)
+class SignatureEnvelope:
+    """Ce qui part en signature : les documents, dans l'ordre, et le plan (qui signe et paraphe quoi)."""
+
+    title: str
+    plan: SignaturePlan
+    documents: Tuple[EnvelopeDocument, ...]
+    message: str = ""  # mot joint au mail d'invitation
+
+    def __post_init__(self) -> None:
+        names = [d.filename for d in self.documents]
+        if len(set(names)) != len(names):
+            raise ValueError(f"Deux documents de l'enveloppe portent le même nom : {names}")
+        missing = {p.part for p in self.plan.parts} - {d.part for d in self.documents} - {EnvelopePart.ANNEX}
+        if missing:
+            raise ValueError(f"Document absent de l'enveloppe : {', '.join(sorted(m.value for m in missing))}")

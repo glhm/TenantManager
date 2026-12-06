@@ -109,8 +109,17 @@ Règles retenues :
       `PendingRequests.send_for_signature` / `signature_id`), filtre des lignes en attente,
       `record_signature_status` : « Envoyé » garde l'ID et décoche la case, « Échec » laisse la demande
       ouverte. Rien n'exécute encore la demande (étape 7) : une ligne cochée est chargée puis ignorée.
-- [ ] 4. Positions : mesure sur PDF réel (pdfplumber), coordonnées en dur côté infrastructure.
-- [ ] 5. Client et adaptateur Zoho (port `SignatureService`) : token en cache, upload, champs, envoi.
+- [x] 4. Positions (`infrastructure/zoho/layout.py`) : coordonnées mesurées en dur pour le bail et l'acte ;
+      correctif appliqué : pièce jointe au bout de la ligne de l'intitulé (x 470, haut - 8), signature en
+      pleine largeur (72 à 523). Annexes en **pourcentage de la page** (`x_value`, `y_value`, `width`,
+      `height`) car leurs tailles varient : **non encore vérifié chez Zoho**, à contrôler au premier
+      brouillon. Garde-fou : acte de plus d'une page refusé (positions à remesurer). Tests : aucun
+      chevauchement de champs, tout dans la page A4, rien sous le bandeau Zoho.
+- [x] 5. Port `SignatureService` + messages `SignatureEnvelope` / `EnvelopeDocument` ; `zoho/client.py`
+      (jeton OAuth en mémoire renouvelé avant expiration, `testing` en champ de formulaire unique, codes
+      12000 / 8024 traduits) ; `zoho/service.py` (brouillon, champs, envoi ; signataires rapprochés par
+      leur ordre et vérifiés par leur mail ; documents par leur nom sans `.pdf`). Aucun appel réel.
+      Reste inconnu : taille maximale d'un fichier chez Zoho (diagnostics de 15 et 22 Mo).
 - [ ] 6. Drive : retrouver bail, acte et annexes du bien.
 - [ ] 7. Use case `RequestLeaseSignature`, CLI `--signature` / `--dry-run`, refus si `SignatureId` existe.
 - [ ] 8. Essai réel sur la ligne TEST : brouillon vérifié dans Zoho, puis envoi avec accord.

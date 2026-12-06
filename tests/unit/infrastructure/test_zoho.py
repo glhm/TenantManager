@@ -1,0 +1,279 @@
+import json
+from dataclasses import replace
+from itertools import combinations
+
+import pytest
+import requests
+
+from src.application.messages import EnvelopeDocument, SignatureEnvelope
+from src.application.ports import SignatureError
+from src.domain.parties import Landlord
+from src.domain.signature import EnvelopePart, SignaturePlan, SignerRole
+from src.infrastructure.zoho import layout
+from src.infrastructure.zoho.client import ZohoCredentials, ZohoSignClient, ZohoSignError
+from src.infrastructure.zoho.service import ZohoSignatureService
+from tests.factories import make_lease, physical_guarantor, visale_guarantor
+
+TENANT, GUARANTOR, LANDLORD = SignerRole.TENANT, SignerRole.GUARANTOR, SignerRole.LANDLORD
+OWNER = Landlord(full_name="Marc Bailleur", email="bailleur@example.com")
+CREDENTIALS = ZohoCredentials("https://accounts.example", "https://sign.example", "id", "secret", "refresh")
+LEASE_PAGES, ACT_PAGES, NOTICE_PAGES = 10, 1, 17
+
+
+def plan(guarantor="physical", tenant_phone=""):
+    if guarantor == "physical":
+        guarantor = replace(physical_guarantor(), email="paul@example.com", phone="06 11 22 33 44")
+    lease = make_lease(guarantor=guarantor)
+    lease = replace(lease, tenant=replace(lease.tenant, phone=tenant_phone))
+    return SignaturePlan.for_lease(lease, OWNER)
+
+
+def placed(the_plan):
+    docs = [layout.PlacedDocument(EnvelopePart.LEASE, "doc-lease", LEASE_PAGES)]
+    if the_plan.part(EnvelopePart.CAUTION_ACT):
+        docs.append(layout.PlacedDocument(EnvelopePart.CAUTION_ACT, "doc-act", ACT_PAGES))
+    docs.append(layout.PlacedDocument(EnvelopePart.ANNEX, "doc-notice", NOTICE_PAGES))
+    return docs
+
+
+def fields(the_plan):
+    action_ids = {s.role: f"action-{s.role.name}" for s in the_plan.signers}
+    return layout.fields_for(the_plan, placed(the_plan), action_ids)
+
+
+def all_fields(result, role=None):
+    roles = [role] if role else list(result)
+    return [f for r in roles for group in result[r].values() for f in group]
+
+
+class TestLayout:
+    def test_initials_on_every_page_except_the_lease_signature_page(self):
+        result = fields(plan())
+        for role in (TENANT, GUARANTOR, LANDLORD):
+            assert layout.initial_count(result, role, "doc-lease") == LEASE_PAGES - 1
+            assert layout.initial_count(result, role, "doc-act") == ACT_PAGES
+        last_page = [f for f in all_fields(result) if f["document_id"] == "doc-lease" and f["page_no"] == LEASE_PAGES - 1]
+        assert {f["field_type_name"] for f in last_page} == {"Signature", "Name", "Email", "Date", "Attachment"}
+
+    def test_annexes_are_initialled_by_tenant_and_guarantor_in_percent_of_the_page(self):
+        result = fields(plan())
+        assert layout.initial_count(result, TENANT, "doc-notice") == NOTICE_PAGES
+        assert layout.initial_count(result, GUARANTOR, "doc-notice") == NOTICE_PAGES
+        assert layout.initial_count(result, LANDLORD, "doc-notice") == 0
+        annex = [f for f in all_fields(result) if f["document_id"] == "doc-notice"]
+        assert all("x_value" in f and "x_coord" not in f for f in annex)
+
+    def test_signature_blocks(self):
+        result = fields(plan())
+        signatures = {(f["document_id"], role): f["y_coord"]
+                      for role in result for f in result[role]["image_fields"] if f["field_type_name"] == "Signature"}
+        assert signatures == {
+            ("doc-lease", LANDLORD): 74 + 16, ("doc-lease", TENANT): 175 + 16, ("doc-lease", GUARANTOR): 277 + 16,
+            ("doc-act", GUARANTOR): 619 + 16,
+        }
+        attachments = {(f["document_id"], role) for role in result for f in result[role]["file_fields"]}
+        assert attachments == {("doc-lease", TENANT), ("doc-lease", GUARANTOR), ("doc-act", GUARANTOR)}
+        dates = [f for f in all_fields(result) if f["field_type_name"] == "Date"]
+        assert all(f["date_format"] == "dd/MM/yyyy" and f["text_property"]["is_fixed_width"] for f in dates)
+
+    def test_with_visale_two_initials_and_no_act(self):
+        result = fields(plan(guarantor=visale_guarantor()))
+        assert set(result) == {TENANT, LANDLORD}
+        assert {f["document_id"] for f in all_fields(result)} == {"doc-lease", "doc-notice"}
+        assert layout.initial_count(result, TENANT, "doc-lease") == LEASE_PAGES - 1
+
+    def test_no_two_fields_overlap_on_a_page(self):
+        result = fields(plan())
+        boxes = {}
+        for f in all_fields(result):
+            if "x_coord" in f:
+                key = (f["document_id"], f["page_no"])
+                boxes.setdefault(key, []).append((f["x_coord"], f["y_coord"], f["abs_width"], f["abs_height"], f["field_name"]))
+        for page_boxes in boxes.values():
+            for (x1, y1, w1, h1, n1), (x2, y2, w2, h2, n2) in combinations(page_boxes, 2):
+                overlap = x1 < x2 + w2 and x2 < x1 + w1 and y1 < y2 + h2 and y2 < y1 + h1
+                assert not overlap, f"{n1} chevauche {n2}"
+
+    def test_every_field_stays_inside_an_a4_page_and_below_the_zoho_banner(self):
+        for f in all_fields(fields(plan())):
+            if "x_coord" in f:
+                assert f["x_coord"] + f["abs_width"] <= 595 and f["y_coord"] + f["abs_height"] <= 842
+                assert f["y_coord"] >= 40  # bandeau Zoho en haut de page (y 6 à 34)
+
+    def test_act_with_an_unexpected_page_count_is_refused(self):
+        the_plan = plan()
+        docs = [layout.PlacedDocument(EnvelopePart.LEASE, "l", 10), layout.PlacedDocument(EnvelopePart.CAUTION_ACT, "a", 2)]
+        ids = {s.role: "x" for s in the_plan.signers}
+        with pytest.raises(ValueError, match="remesurer"):
+            layout.fields_for(the_plan, docs, ids)
+
+    def test_field_names_are_unique(self):
+        names = [f["field_name"] for f in all_fields(fields(plan()))]
+        assert len(names) == len(set(names))
+
+
+class FakeResponse:
+    def __init__(self, body, status=200):
+        self.body, self.status_code, self.text = body, status, json.dumps(body)
+
+    def json(self):
+        return self.body
+
+
+class FakeSession:
+    def __init__(self, *responses):
+        self.responses, self.calls = list(responses), []
+
+    def request(self, method, url, **kwargs):
+        self.calls.append((method, url, kwargs))
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+def token(value="tok-1", expires_in=3600):
+    return FakeResponse({"access_token": value, "expires_in": expires_in})
+
+
+def ok(**requests_body):
+    return FakeResponse({"code": 0, "status": "success", "requests": requests_body})
+
+
+class TestClient:
+    def test_token_is_reused_until_it_expires(self):
+        now = [0.0]
+        session = FakeSession(token("tok-1"), ok(), ok(), token("tok-2"), ok())
+        client = ZohoSignClient(CREDENTIALS, session=session, clock=lambda: now[0])
+        client.get_request("r1")
+        client.get_request("r1")
+        now[0] = 3600
+        client.get_request("r1")
+        auth = [kw["headers"]["Authorization"] for method, url, kw in session.calls if "/api/" in url]
+        assert auth == ["Zoho-oauthtoken tok-1", "Zoho-oauthtoken tok-1", "Zoho-oauthtoken tok-2"]
+        assert session.calls[0][2]["data"]["grant_type"] == "refresh_token"
+
+    def test_create_sends_the_request_as_json_and_every_file(self):
+        session = FakeSession(token(), ok(request_id="r1"))
+        created = ZohoSignClient(CREDENTIALS, session=session).create_request(
+            {"request_name": "Bail"}, [("BAIL.pdf", b"%PDF-1"), ("ACTE.pdf", b"%PDF-2")])
+        method, url, kwargs = session.calls[1]
+        assert (method, url) == ("POST", "https://sign.example/api/v1/requests")
+        assert json.loads(kwargs["data"]["data"]) == {"requests": {"request_name": "Bail"}}
+        assert [f[1][0] for f in kwargs["files"]] == ["BAIL.pdf", "ACTE.pdf"]
+        assert created == {"request_id": "r1"}
+
+    def test_testing_flag_is_sent_once_as_a_form_field(self):
+        session = FakeSession(token(), ok(), ok())
+        client = ZohoSignClient(CREDENTIALS, session=session)
+        client.submit("r1", testing=True)
+        client.submit("r1")
+        assert session.calls[1][2]["data"] == {"testing": "true"}
+        assert session.calls[2][2]["data"] is None
+        assert "params" not in session.calls[1][2]
+
+    def test_zoho_errors_are_translated(self):
+        session = FakeSession(token(), FakeResponse({"code": 12000, "status": "failure", "message": "Buy credits"}, 400))
+        with pytest.raises(ZohoSignError, match="crédits Zoho Sign épuisés") as error:
+            ZohoSignClient(CREDENTIALS, session=session).submit("r1")
+        assert isinstance(error.value, SignatureError)
+
+    def test_refused_token_and_network_errors(self):
+        session = FakeSession(FakeResponse({"error": "invalid_code"}, 400))
+        with pytest.raises(ZohoSignError, match="invalid_code") as error:
+            ZohoSignClient(CREDENTIALS, session=session).get_request("r1")
+        assert "secret" not in str(error.value) and "refresh" not in str(error.value)
+        session = FakeSession(token(), requests.ConnectionError("down"))
+        with pytest.raises(ZohoSignError, match="injoignable"):
+            ZohoSignClient(CREDENTIALS, session=session).get_request("r1")
+
+    def test_incomplete_credentials_are_rejected(self):
+        with pytest.raises(ValueError, match="refresh_token"):
+            ZohoCredentials("https://a", "https://s", "id", "secret", "")
+
+
+class FakeZohoClient:
+    """Répond comme Zoho : actions dans l'ordre, noms de documents sans `.pdf`."""
+
+    def __init__(self, fail_on=None):
+        self.created, self.updated, self.submitted, self.fail_on = None, None, [], fail_on
+
+    def create_request(self, request, files):
+        self.created = (request, files)
+        return {
+            "request_id": "req-1",
+            "actions": [{"action_id": f"a{i}", "recipient_email": a["recipient_email"]}
+                        for i, a in enumerate(request["actions"])],
+            "document_ids": [{"document_id": f"d{i}", "document_name": name[:-4], "total_pages": pages}
+                             for i, (name, pages) in enumerate(zip([f[0] for f in files], [10, 1, 17]))],
+        }
+
+    def update_request(self, request_id, request):
+        if self.fail_on == "update":
+            raise ZohoSignError("Zoho Sign, pose des champs : refus")
+        self.updated = (request_id, request)
+        return {}
+
+    def submit(self, request_id, testing=False):
+        self.submitted.append((request_id, testing))
+        return {}
+
+
+def envelope(the_plan=None):
+    the_plan = the_plan or plan(tenant_phone="06 12 34 56 78")
+    documents = [EnvelopeDocument(EnvelopePart.LEASE, "Bail.pdf", b"%PDF")]
+    if the_plan.part(EnvelopePart.CAUTION_ACT):
+        documents.append(EnvelopeDocument(EnvelopePart.CAUTION_ACT, "Acte.pdf", b"%PDF"))
+    documents.append(EnvelopeDocument(EnvelopePart.ANNEX, "Notice.pdf", b"%PDF"))
+    return SignatureEnvelope("Bail - Jeanne Dupont", the_plan, tuple(documents), "Merci de signer.")
+
+
+class TestService:
+    def test_creates_places_fields_and_sends(self):
+        client = FakeZohoClient()
+        request_id = ZohoSignatureService(client, testing=True).send(envelope())
+
+        assert request_id == "req-1"
+        request, files = client.created
+        assert [f[0] for f in files] == ["Bail.pdf", "Acte.pdf", "Notice.pdf"]
+        assert request["is_sequential"] and request["notes"] == "Merci de signer."
+        tenant, guarantor, owner = request["actions"]
+        assert (tenant["verification_type"], tenant["recipient_countrycode"], tenant["recipient_phonenumber"]) == (
+            "SMS", "+33", "612345678")
+        assert guarantor["verification_type"] == "SMS"
+        assert owner["verification_type"] == "EMAIL" and "recipient_phonenumber" not in owner
+        assert [a["signing_order"] for a in request["actions"]] == [1, 1, 2]
+
+        _, update = client.updated
+        assert [a["action_id"] for a in update["actions"]] == ["a0", "a1", "a2"]
+        initials = [f for f in update["actions"][2]["fields"]["image_fields"] if f["field_type_name"] == "Initial"]
+        assert {f["document_id"] for f in initials} == {"d0", "d1"}  # le bailleur ne paraphe pas la notice
+        assert client.submitted == [("req-1", True)]
+
+    def test_draft_is_not_sent(self):
+        client = FakeZohoClient()
+        assert ZohoSignatureService(client).send(envelope(), draft=True) == "req-1"
+        assert client.updated is not None and client.submitted == []
+
+    def test_failure_after_creation_names_the_draft_left_in_zoho(self):
+        with pytest.raises(ZohoSignError, match="brouillon req-1"):
+            ZohoSignatureService(FakeZohoClient(fail_on="update")).send(envelope())
+
+    def test_visale_envelope_has_two_signers(self):
+        client = FakeZohoClient()
+        ZohoSignatureService(client).send(envelope(plan(guarantor=visale_guarantor())))
+        assert [a["recipient_email"] for a in client.created[0]["actions"]] == ["jeanne@example.com", "bailleur@example.com"]
+
+
+class TestEnvelope:
+    def test_lease_and_act_are_required_annexes_are_optional(self):
+        the_plan = plan()
+        with pytest.raises(ValueError, match="acte de cautionnement"):
+            SignatureEnvelope("x", the_plan, (EnvelopeDocument(EnvelopePart.LEASE, "Bail.pdf", b""),))
+        SignatureEnvelope("x", the_plan, (EnvelopeDocument(EnvelopePart.LEASE, "Bail.pdf", b""),
+                                          EnvelopeDocument(EnvelopePart.CAUTION_ACT, "Acte.pdf", b"")))
+
+    def test_document_names_must_be_unique(self):
+        with pytest.raises(ValueError, match="même nom"):
+            SignatureEnvelope("x", plan(guarantor=None), (EnvelopeDocument(EnvelopePart.LEASE, "A.pdf", b""),
+                                                          EnvelopeDocument(EnvelopePart.ANNEX, "A.pdf", b"")))

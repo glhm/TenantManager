@@ -104,6 +104,7 @@ l'instanciation) :
 | `DocumentRenderer` | produire le PDF d'un document (bail, caution, attestation, quittance) | Google Docs |
 | `DocumentArchive` | ranger, retrouver, supprimer, télécharger les documents | Google Drive |
 | `Mailer` | envoyer un mail | Gmail |
+| `SignatureService` | créer l'enveloppe de signature (`SignatureEnvelope` : PDF + `SignaturePlan`), poser les champs, l'envoyer ou la laisser en brouillon | Zoho Sign |
 | `Clock` | la date du jour (testabilité de « la quittance du mois en cours ») | horloge système |
 
 Use cases : `GenerateLeaseDocuments`, `GenerateReceipts`, `SendMonthlyReceipt`, orchestrés par
@@ -128,6 +129,11 @@ Les use cases ne connaissent ni les IDs Google, ni les noms de fichiers, ni les 
   `<bien>/<année>/Recettes/AT` pour les quittances) et convention de nommage, inchangée pour rester
   compatible avec l'existant. L'identité d'une quittance (bail, mois, date d'émission, montants) est du
   domaine ; sa sérialisation en nom de fichier est un détail de stockage, donc de l'adaptateur.
+- `zoho/` : `client.py` (HTTP, jeton OAuth renouvelé en mémoire, erreurs Zoho traduites),
+  `layout.py` (le seul endroit qui connaît la mise en page : coordonnées mesurées du bail et de l'acte,
+  pourcentages pour les annexes de toutes tailles ; refuse un acte dont le nombre de pages a changé),
+  `service.py` (brouillon → champs → envoi ; en cas d'échec, l'erreur nomme le brouillon laissé dans
+  Zoho). Le *quoi* (qui paraphe, qui signe) vient du `SignaturePlan` du domaine, le *où* de `layout.py`.
 
 ## 6. Patterns retenus, et ceux écartés
 
