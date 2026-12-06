@@ -62,6 +62,12 @@ class TestPlaceholders:
         assert values["MONTANT_MAX_CAUTION"] == "39216"
         assert values["MONTANT_MAX_CAUTION_LETTRES"] == "trente-neuf mille deux cent seize euros"
 
+    def test_caution_act_details_rent_and_charges(self):
+        """Art. 22-1 loi 89-462 : l'acte indique le montant du loyer ; il le donne hors charges, charges à part."""
+        assert {"MONTANT_LOYER", "MONTANT_CHARGES", "MONTANT_TOTAL"} <= TEMPLATE_PLACEHOLDERS[DocumentKind.CAUTION_ACT]
+        values = build_placeholders(Document(DocumentKind.CAUTION_ACT, make_lease(), rent_index=rent_index()))
+        assert (values["MONTANT_LOYER"], values["MONTANT_CHARGES"]) == ("320,00", amount(make_lease().rent.charges.total))
+
     def test_caution_act_prints_the_numbered_lines_between_one_pair_of_quotes(self):
         lease = make_lease()
         printed = build_placeholders(Document(DocumentKind.CAUTION_ACT, lease, rent_index=rent_index()))["MENTION_CAUTION"]

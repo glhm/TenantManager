@@ -220,6 +220,13 @@ Règles retenues :
       - [ ] Envoi de test `…054884` (2026-12-06, accord de Guilhem, ligne TEST seule) : mention en 8 lignes,
         champs « Ligne 1 » à « Ligne 8 ». Guilhem vérifie le refus d'une ligne fausse, les infobulles sur PC et
         l'infobulle de la pièce jointe ; puis contrôler le PDF signé.
+      - [x] Vérification juridique (2026-12-06, textes relus par Guilhem sur Légifrance) : art. 2290 à 2297,
+        1174, 1175 (version 2022 : les sûretés ne sont plus exclues de la forme électronique), 22-1 loi
+        89-462 (4 formalités présentes dans l'acte). Pas de GLI chez Guilhem (1er alinéa du 22-1).
+      - [x] Acte, page 1 (2026-12-06, accord de Guilhem) : loyer hors charges, charges et total détaillés
+        (`{{MONTANT_LOYER}}`, `{{MONTANT_CHARGES}}` ajoutés au contrat de l'acte) ; « Je m'engage à payer au
+        bailleur ce que lui doit le locataire » remplace l'ancienne formule « sur mes revenus et sur mes
+        biens ». Modèle exporté : toujours 2 pages. L'enveloppe `…054884` porte encore l'ancienne page 1.
 
       - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
         dans le bail et l'acte. `reference_index` (domaine) : dernier IRL paru au Journal officiel le jour
