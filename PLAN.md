@@ -138,7 +138,12 @@ Règles retenues :
       4 documents, 119 / 120 / 11 champs (locataire / garant / bailleur), SMS pour locataire et garant.
       **Pourcentages acceptés** : Zoho les convertit en points (x 430 / 485, y 745 sur ce diagnostic US
       Letter, comme la notice). Diagnostic du bien n°1 : formats mélangés (107 pages A4, 14 A3 paysage,
-      1 plus grande) : conversion par page à vérifier sur un brouillon de ce bien.
+      1 plus grande) : brouillon sur ce bien (ligne TEST repassée en Visale) : Zoho convertit les
+      pourcentages **page par page** (A3 paysage : paraphe x 837, 93 pt de large), tous dans la page.
+      Brouillon relu par Guilhem sur téléphone : correct.
+      `--signature --envoi-test` (Visale, bien n°1) : enveloppe envoyée, 2 signataires (locataire SMS,
+      ordre 1, puis bailleur), pas d'acte ; 151 champs locataire (9 + 124 + 17 paraphes, encart) ; Notion :
+      `Envoyé`, ID enregistré, case décochée. Reste : signer, puis contrôler le PDF signé (pages paysage).
 
 Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
 le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer
