@@ -25,11 +25,12 @@ def test_signature_invitation_tells_each_signer_what_to_do():
     from tests.factories import make_lease, visale_guarantor
 
     body = signature_invitation(make_lease(), "Marc Bailleur").body
-    tenant, guarantor, landlord = (line for line in body.split("\n") if line.startswith("- "))
-    assert tenant.startswith("- Jeanne Dupont, locataire :") and "pièce d'identité" in tenant
-    assert guarantor.startswith("- Paul Martin, garant :") and "phrase numérotée de la mention" in guarantor
-    assert "pièce d'identité" in guarantor and "le bail et l'acte" in guarantor
+    tenant, guarantor_lease, guarantor_act, landlord = (line for line in body.split("\n") if line.startswith("- "))
+    assert tenant.startswith("- Jeanne Dupont, locataire, dans le bail et ses annexes :") and "pièce d'identité" in tenant
+    assert guarantor_lease == "- Paul Martin, garant, dans le bail et ses annexes : paraphez chaque page, puis signez le bail."
+    assert guarantor_act.startswith("- Paul Martin, garant, dans l'acte de cautionnement :")
+    assert "phrase numérotée de la mention" in guarantor_act and "pièce d'identité" in guarantor_act
     assert landlord.startswith("- Moi, bailleur : je signe en dernier")
     assert "datez" not in body  # la date est posée par le service de signature
     alone = signature_invitation(make_lease(guarantor=visale_guarantor()), "X").body
-    assert "garant :" not in alone and "et ses annexes" in alone
+    assert "garant" not in alone and "et ses annexes" in alone

@@ -39,6 +39,10 @@ class TestSigning:
         assert make_lease().caution_cap == Money.of("408.50") * 96
         assert make_lease().caution_cap == Money.of(39216)
 
+    def test_caution_cap_never_has_cents_it_is_rounded_down(self):
+        lease = make_lease(rent=make_rent(base="320.33"))  # 408,83 × 96 = 39247,68
+        assert lease.caution_cap == Money.of(39247)
+
     def test_first_month_is_prorated_from_the_arrival_day_included(self):
         lease = make_lease(arrival=date(2025, 9, 10))  # 21 jours sur 30
         assert lease.first_month_days == 21

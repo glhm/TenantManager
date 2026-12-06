@@ -84,8 +84,9 @@ class Lease:
     @property
     def caution_cap(self) -> Money:
         """Plafond de l'engagement de la caution (art. 2297 C. civ. : montant exigé en lettres et en
-        chiffres) : loyer charges comprises sur toute la durée de l'engagement."""
-        return self.rent.total * (12 * CAUTION_YEARS)
+        chiffres) : loyer charges comprises sur toute la durée de l'engagement, arrondi à l'euro inférieur
+        (jamais de centimes : la mention que le garant recopie reste courte)."""
+        return (self.rent.total * (12 * CAUTION_YEARS)).whole_euros()
 
     def requires_caution_act(self) -> bool:
         return self.guarantor is not None and self.guarantor.requires_caution_act()

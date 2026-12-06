@@ -64,7 +64,7 @@ class TestCautionMention:
             "Je me porte caution solidaire de Jeanne Dupont.",
             "Je m'engage à payer au bailleur ce que lui doit le locataire, s'il est défaillant.",
             "Mon engagement couvre le principal et les accessoires, pour une durée de 8 ans.",
-            "Il est limité à la somme de 39216,00 euros.",
+            "Il est limité à la somme de 39216 euros.",
             "Soit en toutes lettres : trente-neuf mille deux cent seize euros.",
             "Je renonce aux bénéfices de discussion et de division.",
             "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",

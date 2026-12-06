@@ -139,7 +139,7 @@ def _money(lease: Lease) -> Placeholders:
         "MONTANT_CHARGES": amount(rent.charges.total),
         "MONTANT_TOTAL": amount(rent.total),
         "MONTANT_TOTAL_LETTRES": rent.total.in_words(),
-        "MONTANT_MAX_CAUTION": amount(lease.caution_cap),
+        "MONTANT_MAX_CAUTION": lease.caution_cap.in_whole_figures(),
         "MONTANT_MAX_CAUTION_LETTRES": lease.caution_cap.in_words(),
         "MONTANT_GARANTIES": amount(lease.security_deposit),
         "NOMBRE_JOURS_PREMIER_MOIS": str(lease.first_month_days),

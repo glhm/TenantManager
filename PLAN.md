@@ -188,9 +188,11 @@ Règles retenues :
         - Noms de champs lisibles (l'app mobile affiche le nom dans le champ vide, pas l'infobulle) :
           « Pièce d'identité du garant (recto verso) », « Date du locataire, bail n° 1, page 10 »…
         - Mail d'invitation : ce que chacun doit faire (locataire, garant, bailleur).
-        - Plafond avec centimes : la phrase en lettres peut dépasser 100 caractères (86 185,92 € → 108) :
-          génération refusée. Proposé à Guilhem : arrondir le plafond à l'euro supérieur.
-        - Brouillon `…057640` de l'enveloppe TEST accepté par Zoho (2026-12-06).
+        - Plafond **arrondi à l'euro inférieur, écrit sans centimes** (« 39216 euros », choix de Guilhem) :
+          avec centimes, la phrase en lettres dépassait 100 caractères (86 185,92 € → 108).
+        - Mail : actions du garant séparées entre le bail (avec ses annexes) et l'acte.
+        - Brouillon `…057640` de l'enveloppe TEST accepté par Zoho (2026-12-06), puis mis à la corbeille
+          (périmé après le plafond sans centimes).
       - [x] Avant-dernier alinéa de l'art. 22-1 reproduit en tête de la page 2 (texte cité de mémoire :
         **Guilhem le vérifie sur Légifrance**).
       - [x] Loyer : « ne sera pas révisé » remplacé par la clause de révision IRL du bail, mot pour mot.

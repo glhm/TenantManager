@@ -20,6 +20,14 @@ class TestMoney:
     def test_multiplies_by_an_exact_fraction(self):
         assert Money.of("408.5") * Fraction(21, 30) == Money.of("285.95")
 
+    def test_whole_euros_rounds_down(self):
+        assert Money.of("39247.99").whole_euros() == Money.of(39247)
+        assert Money.of("39247.99").whole_euros().in_whole_figures() == "39247"
+
+    def test_whole_figures_refuse_cents(self):
+        with pytest.raises(ValueError):
+            Money.of("12.50").in_whole_figures()
+
     def test_sums_and_formats(self):
         assert str(sum([Money.of(2), Money.of("8.5")])) == "10.50"
 

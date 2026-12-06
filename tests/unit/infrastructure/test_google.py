@@ -59,7 +59,7 @@ class TestPlaceholders:
 
     def test_caution_act_states_the_cap_in_figures_and_in_words(self):
         values = build_placeholders(Document(DocumentKind.CAUTION_ACT, make_lease(), rent_index=rent_index()))
-        assert values["MONTANT_MAX_CAUTION"] == "39216,00"
+        assert values["MONTANT_MAX_CAUTION"] == "39216"
         assert values["MONTANT_MAX_CAUTION_LETTRES"] == "trente-neuf mille deux cent seize euros"
 
     def test_caution_act_prints_the_numbered_sentences_one_per_line(self):

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from typing import Union
 
@@ -71,6 +71,16 @@ class Money:
         if cents:
             text += f" et {num2words(cents, lang='fr')} {'centimes' if cents >= 2 else 'centime'}"
         return text
+
+    def whole_euros(self) -> Money:
+        """Arrondi à l'euro inférieur : 39216,92 → 39216,00."""
+        return Money(self.amount.to_integral_value(rounding=ROUND_FLOOR))
+
+    def in_whole_figures(self) -> str:
+        """39216 → « 39216 » : montant sans centimes, sans séparateur de milliers."""
+        if self.amount != self.amount.to_integral_value():
+            raise ValueError(f"{self} n'est pas un nombre entier d'euros")
+        return str(int(self.amount))
 
     def in_figures(self) -> str:
         """1048,5 → « 1048,50 » : virgule décimale, sans séparateur de milliers."""

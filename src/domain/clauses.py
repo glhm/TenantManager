@@ -87,7 +87,7 @@ class CautionMention:
         cap = lease.caution_cap
         values = {
             "locataire": lease.tenant.full_name,
-            "plafond_chiffres": cap.in_figures(),
+            "plafond_chiffres": cap.in_whole_figures(),
             "plafond_lettres": cap.in_words(),
             "duree": duration_label(12 * CAUTION_YEARS),
         }

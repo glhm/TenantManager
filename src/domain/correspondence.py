@@ -33,14 +33,16 @@ def signature_invitation(lease: Lease, landlord_name: str) -> CoverLetter:
     lease_text = f"le bail de location du logement situé {lease.property.address}"
     documents = f"{lease_text}, l'acte de cautionnement et leurs annexes" if with_act else f"{lease_text} et ses annexes"
     steps = [
-        f"{lease.tenant.full_name}, locataire : paraphez chaque page, joignez votre pièce d'identité (carte "
-        "d'identité ou passeport, recto verso), puis signez le bail."
+        f"{lease.tenant.full_name}, locataire, dans le bail et ses annexes : paraphez chaque page, joignez votre "
+        "pièce d'identité (carte d'identité ou passeport, recto verso), puis signez le bail."
     ]
     if with_act:
+        guarantor = lease.guarantor.full_name
+        steps.append(f"{guarantor}, garant, dans le bail et ses annexes : paraphez chaque page, puis signez le bail.")
         steps.append(
-            f"{lease.guarantor.full_name}, garant : paraphez chaque page, puis, dans l'acte de cautionnement, "
-            "recopiez au clavier chaque phrase numérotée de la mention dans le champ du même numéro, à "
-            "l'identique. Joignez votre pièce d'identité (recto verso), puis signez le bail et l'acte."
+            f"{guarantor}, garant, dans l'acte de cautionnement : paraphez chaque page, recopiez au clavier chaque "
+            "phrase numérotée de la mention dans le champ du même numéro, à l'identique, joignez votre pièce "
+            "d'identité (carte d'identité ou passeport, recto verso), puis signez l'acte."
         )
     steps.append("Moi, bailleur : je signe en dernier, une fois vos signatures reçues.")
     return CoverLetter(
