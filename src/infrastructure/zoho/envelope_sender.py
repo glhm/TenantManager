@@ -1,11 +1,11 @@
-"""SignatureService adossé à Zoho Sign : une enveloppe = une « request » Zoho."""
+"""EnvelopeSender adossé à Zoho Sign : une enveloppe = une « request » Zoho."""
 from __future__ import annotations
 
 import logging
 from typing import Any, Dict, List
 
 from src.application.messages import SignatureEnvelope
-from src.application.ports import SignatureService
+from src.application.ports import EnvelopeSender
 from src.domain.signature import SignaturePlan, Signer, SignerRole, Verification
 from src.infrastructure.zoho import layout
 from src.infrastructure.zoho.client import ZohoSignClient, ZohoSignError
@@ -16,7 +16,7 @@ EXPIRATION_DAYS = 15
 REMINDER_PERIOD_DAYS = 3
 
 
-class ZohoSignatureService(SignatureService):
+class ZohoEnvelopeSender(EnvelopeSender):
     """Crée le brouillon, pose les champs (`layout`), puis l'envoie.
 
     `testing` : envoi de test Zoho (filigrane, sans crédit, 50 par mois), pour les essais.

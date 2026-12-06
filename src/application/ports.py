@@ -87,7 +87,7 @@ class SignatureError(Exception):
     """L'enveloppe n'a pas pu être créée ou envoyée."""
 
 
-class SignatureService(ABC):
+class EnvelopeSender(ABC):
     @abstractmethod
     def send(self, envelope: SignatureEnvelope, *, draft: bool = False) -> str:
         """Crée l'enveloppe, pose les champs et l'envoie aux signataires ; renvoie son identifiant.

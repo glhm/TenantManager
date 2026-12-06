@@ -11,7 +11,7 @@ from src.domain.parties import Landlord
 from src.domain.signature import EnvelopePart, SignaturePlan, SignerRole
 from src.infrastructure.zoho import layout
 from src.infrastructure.zoho.client import ZohoCredentials, ZohoSignClient, ZohoSignError
-from src.infrastructure.zoho.service import ZohoSignatureService
+from src.infrastructure.zoho.envelope_sender import ZohoEnvelopeSender
 from tests.factories import make_lease, physical_guarantor, visale_guarantor
 
 TENANT, GUARANTOR, LANDLORD = SignerRole.TENANT, SignerRole.GUARANTOR, SignerRole.LANDLORD
@@ -231,7 +231,7 @@ def envelope(the_plan=None):
 class TestService:
     def test_creates_places_fields_and_sends(self):
         client = FakeZohoClient()
-        request_id = ZohoSignatureService(client, testing=True).send(envelope())
+        request_id = ZohoEnvelopeSender(client, testing=True).send(envelope())
 
         assert request_id == "req-1"
         request, files = client.created
@@ -252,16 +252,16 @@ class TestService:
 
     def test_draft_is_not_sent(self):
         client = FakeZohoClient()
-        assert ZohoSignatureService(client).send(envelope(), draft=True) == "req-1"
+        assert ZohoEnvelopeSender(client).send(envelope(), draft=True) == "req-1"
         assert client.updated is not None and client.submitted == []
 
     def test_failure_after_creation_names_the_draft_left_in_zoho(self):
         with pytest.raises(ZohoSignError, match="brouillon req-1"):
-            ZohoSignatureService(FakeZohoClient(fail_on="update")).send(envelope())
+            ZohoEnvelopeSender(FakeZohoClient(fail_on="update")).send(envelope())
 
     def test_visale_envelope_has_two_signers(self):
         client = FakeZohoClient()
-        ZohoSignatureService(client).send(envelope(plan(guarantor=visale_guarantor())))
+        ZohoEnvelopeSender(client).send(envelope(plan(guarantor=visale_guarantor())))
         assert [a["recipient_email"] for a in client.created[0]["actions"]] == ["jeanne@example.com", "bailleur@example.com"]
 
 

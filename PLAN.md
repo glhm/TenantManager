@@ -115,9 +115,9 @@ Règles retenues :
       `height`) car leurs tailles varient : **non encore vérifié chez Zoho**, à contrôler au premier
       brouillon. Garde-fou : acte de plus d'une page refusé (positions à remesurer). Tests : aucun
       chevauchement de champs, tout dans la page A4, rien sous le bandeau Zoho.
-- [x] 5. Port `SignatureService` + messages `SignatureEnvelope` / `EnvelopeDocument` ; `zoho/client.py`
+- [x] 5. Port `EnvelopeSender` + messages `SignatureEnvelope` / `EnvelopeDocument` ; `zoho/client.py`
       (jeton OAuth en mémoire renouvelé avant expiration, `testing` en champ de formulaire unique, codes
-      12000 / 8024 traduits) ; `zoho/service.py` (brouillon, champs, envoi ; signataires rapprochés par
+      12000 / 8024 traduits) ; `zoho/envelope_sender.py` (brouillon, champs, envoi ; signataires rapprochés par
       leur ordre et vérifiés par leur mail ; documents par leur nom sans `.pdf`). Aucun appel réel.
       Reste inconnu : taille maximale d'un fichier chez Zoho (diagnostics de 15 et 22 Mo).
 - [ ] 6. Drive : retrouver bail, acte et annexes du bien.
