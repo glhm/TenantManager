@@ -184,8 +184,9 @@ Règles retenues :
       - [x] Avant-dernier alinéa de l'art. 22-1 reproduit en tête de la page 2 (texte cité de mémoire :
         **Guilhem le vérifie sur Légifrance**).
       - [x] Loyer : « ne sera pas révisé » remplacé par la clause de révision IRL du bail, mot pour mot.
-      - [ ] Brouillon Zoho `…056244` (essai des champs de la mention) : vérifier que les infobulles sont
-        enregistrées, puis à supprimer.
+      - [x] Brouillon Zoho `…056244` (2026-12-06) : champs texte du garant acceptés (page 2, y entiers,
+        obligatoires), infobulles enregistrées. Un PUT de champs s'**ajoute** aux champs existants (les
+        essais successifs les ont doublés) : brouillon à supprimer par Guilhem.
       - [ ] Rappeler l'envoi de test `…055330` (ancien acte) et refaire un envoi complet ; contrôler le PDF
         signé (texte tapé lisible, sur une ligne).
 
