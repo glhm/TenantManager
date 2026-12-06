@@ -73,8 +73,9 @@ _GROUP_OF = {
     "Attachment": "file_fields",
 }
 
-# Infobulle de la pièce jointe : sans elle, Zoho affiche « Charger une pièce jointe ».
+# Infobulles : sans elles, Zoho affiche « Charger une pièce jointe » et « Entrez votre initiale. ».
 ID_TOOLTIP = "Chargez votre pièce d'identité (carte d'identité ou passeport, recto verso)"
+INITIAL_TOOLTIP = "Entrez vos initiales."
 
 
 @dataclass(frozen=True)
@@ -115,9 +116,11 @@ def _initials(placer: _Placer, part: PartSigning) -> None:
         for role in part.initialled_by:
             if part.part is EnvelopePart.ANNEX:
                 width, height = ANNEX_INITIAL_SIZE_PCT
-                placer.add_relative(role, "Initial", page, (ANNEX_INITIAL_X_PCT[role], ANNEX_INITIAL_Y_PCT, width, height))
+                placer.add_relative(role, "Initial", page, (ANNEX_INITIAL_X_PCT[role], ANNEX_INITIAL_Y_PCT, width, height),
+                                    description_tooltip=INITIAL_TOOLTIP)
             else:
-                placer.add(role, "Initial", page, (INITIAL_X[role], INITIAL_Y, *INITIAL_SIZE))
+                placer.add(role, "Initial", page, (INITIAL_X[role], INITIAL_Y, *INITIAL_SIZE),
+                           description_tooltip=INITIAL_TOOLTIP)
 
 
 class _Placer:
@@ -152,9 +155,9 @@ class _Placer:
         x, y, width, height = (round(value) for value in box)
         self._append(role, kind, page, {"x_coord": x, "y_coord": y, "abs_width": width, "abs_height": height}, extra)
 
-    def add_relative(self, role: SignerRole, kind: str, page: int, box: Box) -> None:
+    def add_relative(self, role: SignerRole, kind: str, page: int, box: Box, **extra: Any) -> None:
         x, y, width, height = box
-        self._append(role, kind, page, {"x_value": x, "y_value": y, "width": width, "height": height}, {})
+        self._append(role, kind, page, {"x_value": x, "y_value": y, "width": width, "height": height}, extra)
 
     def _name(self, role: SignerRole, kind: str, page: int) -> str:
         """Nom unique dans l'enveloppe, lisible par le signataire : l'app l'affiche dans le champ vide."""

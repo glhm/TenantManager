@@ -218,6 +218,9 @@ Règles retenues :
       - [x] Mention en 8 lignes : modèle d'acte modifié (consigne), acte TEST regénéré et mesuré, brouillon
         Zoho `…054488` accepté (regex de 64 à 156 caractères, infobulles, mail) puis mis à la corbeille.
       - [x] Envoi de test `…054884` : rappelé le 2026-12-06 (page 1 de l'acte modifiée entre-temps).
+      - [x] Infobulle des paraphes « Entrez vos initiales. » (2026-12-06, demande de Guilhem ; sans elle, Zoho
+        affiche « Entrez votre initiale. ») : brouillon `…060294` accepté (315 paraphes), mis à la corbeille.
+        L'enveloppe `…056729`, partie avant, garde le texte de Zoho.
       - [ ] Envoi de test `…056729` (2026-12-06, accord de Guilhem, ligne TEST seule, acte regénéré avec la
         nouvelle page 1) : mention en 8 lignes,
         champs « Ligne 1 » à « Ligne 8 ». Guilhem vérifie le refus d'une ligne fausse, les infobulles sur PC et

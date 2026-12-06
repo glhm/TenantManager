@@ -182,6 +182,12 @@ class TestLayout:
         assert len(layout.ID_TOOLTIP) <= 100  # limite de Zoho mesurée
 
 
+    def test_initial_tooltip_is_plural(self):
+        result = fields(plan())  # sans infobulle, Zoho affiche « Entrez votre initiale. »
+        tooltips = {f["description_tooltip"] for role in result for f in result[role]["image_fields"]
+                    if f["field_type_name"] == "Initial"}
+        assert tooltips == {"Entrez vos initiales."}
+
 class TestExactCopy:
     LINE = "et reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire"
 
