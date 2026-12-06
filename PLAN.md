@@ -217,7 +217,9 @@ Règles retenues :
       - [x] Envoi de test `…058127` (mention en 8 phrases, version précédente) : rappelé le 2026-12-06.
       - [x] Mention en 8 lignes : modèle d'acte modifié (consigne), acte TEST regénéré et mesuré, brouillon
         Zoho `…054488` accepté (regex de 64 à 156 caractères, infobulles, mail) puis mis à la corbeille.
-      - [ ] Envoi de test `…054884` (2026-12-06, accord de Guilhem, ligne TEST seule) : mention en 8 lignes,
+      - [x] Envoi de test `…054884` : rappelé le 2026-12-06 (page 1 de l'acte modifiée entre-temps).
+      - [ ] Envoi de test `…056729` (2026-12-06, accord de Guilhem, ligne TEST seule, acte regénéré avec la
+        nouvelle page 1) : mention en 8 lignes,
         champs « Ligne 1 » à « Ligne 8 ». Guilhem vérifie le refus d'une ligne fausse, les infobulles sur PC et
         l'infobulle de la pièce jointe ; puis contrôler le PDF signé.
       - [x] Vérification juridique (2026-12-06, textes relus par Guilhem sur Légifrance) : art. 2290 à 2297,
@@ -226,7 +228,7 @@ Règles retenues :
       - [x] Acte, page 1 (2026-12-06, accord de Guilhem) : loyer hors charges, charges et total détaillés
         (`{{MONTANT_LOYER}}`, `{{MONTANT_CHARGES}}` ajoutés au contrat de l'acte) ; « Je m'engage à payer au
         bailleur ce que lui doit le locataire » remplace l'ancienne formule « sur mes revenus et sur mes
-        biens ». Modèle exporté : toujours 2 pages. L'enveloppe `…054884` porte encore l'ancienne page 1.
+        biens ». Modèle exporté : toujours 2 pages.
 
       - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
         dans le bail et l'acte. `reference_index` (domaine) : dernier IRL paru au Journal officiel le jour
