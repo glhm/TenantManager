@@ -75,6 +75,10 @@ class TestLayout:
         names = [f["field_name"] for f in all_fields(result)]
         assert len(names) == len(set(names))
 
+    def test_name_email_and_date_cannot_be_edited_by_the_signer(self):
+        text_and_dates = [f for f in all_fields(fields(plan())) if f["field_type_name"] in ("Name", "Email", "Date")]
+        assert text_and_dates and all(f["text_property"]["is_read_only"] for f in text_and_dates)  # clé dans text_property, pas au niveau du champ (refusée : code 9043)
+
     def test_signature_blocks(self):
         result = fields(plan())
         signatures = {(f["document_id"], role): f["y_coord"]

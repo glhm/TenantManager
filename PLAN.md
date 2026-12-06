@@ -144,6 +144,9 @@ Règles retenues :
       `--signature --envoi-test` (Visale, bien n°1) : enveloppe envoyée, 2 signataires (locataire SMS,
       ordre 1, puis bailleur), pas d'acte ; 151 champs locataire (9 + 124 + 17 paraphes, encart) ; Notion :
       `Envoyé`, ID enregistré, case décochée. Reste : signer, puis contrôler le PDF signé (pages paysage).
+      Retour de Guilhem : nom et mail de l'encart modifiables par le signataire. Corrigé : nom, mail et
+      date en lecture seule (`text_property.is_read_only` ; la même clé au niveau du champ est refusée,
+      code 9043) ; vérifié sur un brouillon. L'envoi de test en cours date d'avant ce correctif.
 
 Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
 le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer
