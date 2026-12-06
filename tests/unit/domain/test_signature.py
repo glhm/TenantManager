@@ -76,7 +76,9 @@ class TestDocuments:
         act = plan.part(EnvelopePart.CAUTION_ACT)
         assert act.initialled_by == (TENANT, GUARANTOR, OWNER)
         assert act.signed_by == (GUARANTOR,)
-        assert act.initials_on_last_page  # une seule page : paraphes et encart du garant
+        assert act.initials_on_last_page  # dernière page : paraphes, mention et encart du garant
+        assert act.mention is not None and "Jeanne Dupont" in act.mention.text  # recopiée par le garant
+        assert lease.mention is None
 
         assert lease.identity_document_by == (TENANT,)
         assert act.identity_document_by == (GUARANTOR,)  # une seule pièce d'identité pour le garant

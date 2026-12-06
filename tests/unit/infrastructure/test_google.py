@@ -10,6 +10,7 @@ from googleapiclient.errors import HttpError
 
 from src.application.messages import Attachment, Document, DocumentKind, Email
 from src.application.ports import MailDeliveryError
+from src.domain.clauses import CautionMention
 from src.domain.lease import LeaseType
 from src.domain.period import Month
 from src.infrastructure.google.docs_renderer import GoogleDocsRenderer, replace_requests
@@ -60,6 +61,18 @@ class TestPlaceholders:
         values = build_placeholders(Document(DocumentKind.CAUTION_ACT, make_lease()))
         assert values["MONTANT_MAX_CAUTION"] == "39216,00"
         assert values["MONTANT_MAX_CAUTION_LETTRES"] == "trente-neuf mille deux cent seize euros"
+
+    def test_caution_act_prints_each_mention_line_above_a_blank_line_always_the_same_height(self):
+        lease = make_lease()
+        printed = build_placeholders(Document(DocumentKind.CAUTION_ACT, lease))["MENTION_CAUTION"].split("\n")
+        lines = CautionMention.for_lease(lease).lines
+        assert len(printed) == 2 * CautionMention.MAX_LINES - 1  # la signature qui suit ne bouge pas
+        assert printed[0::2] == list(lines) + [""] * (CautionMention.MAX_LINES - len(lines))
+        assert printed[1::2] == [""] * (CautionMention.MAX_LINES - 1)
+
+    def test_no_mention_without_physical_guarantor(self):
+        values = build_placeholders(Document(DocumentKind.LEASE, make_lease(guarantor=visale_guarantor())))
+        assert values["MENTION_CAUTION"] == ""
 
     def test_measures_are_plain_french_numbers_the_template_carries_the_unit(self):
         values = build_placeholders(Document(DocumentKind.LEASE, make_lease()))

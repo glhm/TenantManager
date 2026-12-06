@@ -27,6 +27,16 @@ cautionnement_physique = "Il est expressément convenu entre les parties que le 
 
 cautionnement_visale = "Le Bailleur a signé un contrat de cautionnement visale avec Action Logement Services. Le contrat de cautionnement visale est joint en annexe de bail. En cas de défaut de paiement de la part du locataire, le bailleur pourra faire appel à cette garantie conformément aux conditions prévues par le dispositif décrit dans le contrat de cautionnement annexé."
 
+# Mention que la caution recopie elle-même avant de signer l'acte (art. 2297 C. civ., art. 22-1 loi 89-462) :
+# engagement, plafond en chiffres et en lettres, durée, renonciation aux bénéfices de discussion et de
+# division (sans elle, la caution n'est pas solidaire). Champs {nom} remplis par le domaine (clauses.py), car
+# le même texte est imprimé dans l'acte et proposé au garant par le service de signature.
+mention_caution = ("En me portant caution solidaire de {locataire}, dans la limite de la somme de {plafond_chiffres} "
+                   "euros ({plafond_lettres}) couvrant le paiement du principal et des accessoires, et pour une durée "
+                   "de {duree}, je m'engage à rembourser au bailleur les sommes dues sur mes revenus et mes biens si "
+                   "le locataire n'y satisfait pas lui-même. En renonçant aux bénéfices de discussion et de division, "
+                   "je m'oblige solidairement avec le locataire.")
+
 signature_des_garants = "Signature du garant :"  # suivi de {{NOM_GARANT}} dans le modèle
 
 doc_visale = "F - Le Contrat de cautionnement visale" 

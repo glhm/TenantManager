@@ -114,7 +114,7 @@ Règles retenues :
       correctif appliqué : pièce jointe au bout de la ligne de l'intitulé (x 470, haut - 8), signature en
       pleine largeur (72 à 523). Annexes en **pourcentage de la page** (`x_value`, `y_value`, `width`,
       `height`) car leurs tailles varient : **non encore vérifié chez Zoho**, à contrôler au premier
-      brouillon. Garde-fou : acte de plus d'une page refusé (positions à remesurer). Tests : aucun
+      brouillon. Garde-fou : acte d'un autre nombre de pages que prévu refusé (positions à remesurer). Tests : aucun
       chevauchement de champs, tout dans la page A4, rien sous le bandeau Zoho.
 - [x] 5. Port `EnvelopeSender` + messages `SignatureEnvelope` / `EnvelopeDocument` ; `zoho/client.py`
       (jeton OAuth en mémoire renouvelé avant expiration, `testing` en champ de formulaire unique, codes
@@ -170,16 +170,29 @@ Règles retenues :
         lettres par `num2words` (`Money.in_words`, dans le domaine ; son mode « currency » lit un entier comme des
         centimes, non utilisé). `{MONTANT_TOTAL_LETTRES}` désormais calculé : colonne supprimée de la base
         Loyers (accord de Guilhem). Acte TEST regénéré : 1 page, intitulé remesuré à y 638.
-      - [ ] Mention apposée par le garant lui-même (engagement, plafond en lettres et en chiffres,
-        renonciation aux bénéfices de discussion et de division) : champ texte Zoho avant la signature ;
-        scan manuscrit en plus, à décider.
-      - [ ] Avant-dernier alinéa de l'art. 22-1 reproduit dans l'acte (à vérifier sur Légifrance).
-      - [ ] Rappeler l'envoi de test `…055330` (ancien acte) et refaire un envoi complet.
+      - [x] Mention apposée par le garant lui-même (2026-12-06, choix de Guilhem : mention tapée, sans
+        scan manuscrit ; art. 1174 C. civ.) : `CautionMention` (domaine, `clauses.py`) construit le texte
+        (engagement, plafond en chiffres et en lettres, 8 ans, renonciation aux bénéfices de discussion et
+        de division) et le coupe en lignes de 80 caractères (8 au plus). L'acte imprime chaque ligne
+        (`{{MENTION_CAUTION}}`, 10 pt, interligne 180 %) au-dessus d'une ligne vide, toujours 8 lignes
+        pour que la signature ne bouge pas ; Zoho pose sous chaque ligne un champ texte obligatoire du
+        garant, avec la ligne en infobulle (`description_tooltip`). Zoho ne vérifie pas la saisie :
+        **Guilhem compare mot pour mot avant de contresigner** (il signe en dernier).
+        Acte : 2 pages (saut de page avant l'art. 22-1), mention à partir de y 276 (une ligne tous les
+        41,4 points), « Signature de la caution » à y 607. Zoho refuse les coordonnées décimales
+        (« too many characters », code 9011) : arrondies.
+      - [x] Avant-dernier alinéa de l'art. 22-1 reproduit en tête de la page 2 (texte cité de mémoire :
+        **Guilhem le vérifie sur Légifrance**).
+      - [x] Loyer : « ne sera pas révisé » remplacé par la clause de révision IRL du bail, mot pour mot.
+      - [ ] Brouillon Zoho `…056244` (essai des champs de la mention) : vérifier que les infobulles sont
+        enregistrées, puis à supprimer.
+      - [ ] Rappeler l'envoi de test `…055330` (ancien acte) et refaire un envoi complet ; contrôler le PDF
+        signé (texte tapé lisible, sur une ligne).
 
-Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
-le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer
-le contrat Visale des annexes du bail (texte `{{DOC_VISA}}` et clause Visale qui le dit « joint en
-annexe »).
+Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, IRL de référence écrit en dur dans
+le bail et l'acte (2ᵉ trimestre 2025 : doit être le dernier publié à la signature ; en faire un
+placeholder), retirer le contrat Visale des annexes du bail (texte `{{DOC_VISA}}` et clause Visale qui le
+dit « joint en annexe »).
 
 ## Prochaines étapes
 

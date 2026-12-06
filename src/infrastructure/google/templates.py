@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Dict, FrozenSet, Optional
 
 from src.application.messages import Document, DocumentKind
-from src.domain.clauses import ContractClauses, ReceiptDetail
+from src.domain.clauses import CautionMention, ContractClauses, ReceiptDetail
 from src.domain.lease import Lease
 from src.domain.money import Money
 from src.domain.parties import Guarantor, PhysicalGuarantor
@@ -36,7 +36,7 @@ TEMPLATE_PLACEHOLDERS: Dict[DocumentKind, FrozenSet[str]] = {
     DocumentKind.CAUTION_ACT: frozenset({
         "NOM_GARANT", "DATE_NAISSANCE_GARANT", "LIEU_NAISSANCE_GARANT", "ADRESSE_GARANT", "NOM_LOCATAIRE",
         "ADRESSE_LOGEMENT", "DUREE_CONTRAT", "DATE_CONTRAT", "MONTANT_TOTAL", "MONTANT_TOTAL_LETTRES",
-        "MONTANT_MAX_CAUTION", "MONTANT_MAX_CAUTION_LETTRES",
+        "MONTANT_MAX_CAUTION", "MONTANT_MAX_CAUTION_LETTRES", "MENTION_CAUTION",
     }),
     DocumentKind.DEPOSIT_CERTIFICATE: frozenset({
         "NOM_LOCATAIRE", "ADRESSE_LOGEMENT", "ANNEE_ARRIVEE", "MONTANT_GARANTIES",
@@ -67,7 +67,17 @@ def decimal_fr(value: Decimal) -> str:
 
 def amount(value: Money) -> str:
     """Montant au centime : « 1048,50 ». L'unité (€, euros) est écrite dans le modèle."""
-    return f"{value.amount:.2f}".replace(".", ",")
+    return value.in_figures()
+
+
+def mention_lines(mention: Optional[CautionMention]) -> str:
+    """Mention de la caution, une ligne par paragraphe, chacune suivie d'une ligne vide où le garant la
+    recopie (champ de saisie posé par le service de signature). Toujours MAX_LINES lignes, complétées par
+    des lignes vides : la signature qui suit reste à la même hauteur quelle que soit la longueur du texte."""
+    if mention is None:
+        return ""
+    lines = mention.lines + ("",) * (CautionMention.MAX_LINES - len(mention.lines))
+    return "\n\n".join(lines)
 
 
 def build_placeholders(document: Document) -> Placeholders:
@@ -141,6 +151,7 @@ def _contract(lease: Lease) -> Placeholders:
         "CAUTIONNEMENT": clauses.guarantee_clause,
         "DOC_VISA": clauses.visale_annex,
         "SIGN_GARANT": clauses.guarantor_signature,
+        "MENTION_CAUTION": mention_lines(CautionMention.for_lease(lease)),
     }
 
 

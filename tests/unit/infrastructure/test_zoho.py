@@ -7,6 +7,7 @@ import requests
 
 from src.application.messages import EnvelopeDocument, SignatureEnvelope
 from src.application.ports import SignatureError
+from src.domain.clauses import CautionMention
 from src.domain.parties import Landlord
 from src.domain.signature import EnvelopePart, SignaturePlan, SignerRole
 from src.infrastructure.zoho import layout
@@ -17,7 +18,7 @@ from tests.factories import make_lease, physical_guarantor, visale_guarantor
 TENANT, GUARANTOR, LANDLORD = SignerRole.TENANT, SignerRole.GUARANTOR, SignerRole.LANDLORD
 OWNER = Landlord(full_name="Marc Bailleur", email="bailleur@example.com")
 CREDENTIALS = ZohoCredentials("https://accounts.example", "https://sign.example", "id", "secret", "refresh")
-LEASE_PAGES, ACT_PAGES, NOTICE_PAGES = 10, 1, 17
+LEASE_PAGES, ACT_PAGES, NOTICE_PAGES = 10, 2, 17
 
 
 def plan(guarantor="physical", tenant_phone=""):
@@ -93,12 +94,41 @@ class TestLayout:
                       for role in result for f in result[role]["image_fields"] if f["field_type_name"] == "Signature"}
         assert signatures == {
             ("doc-lease", LANDLORD): 74 + 16, ("doc-lease", TENANT): 175 + 16, ("doc-lease", GUARANTOR): 277 + 16,
-            ("doc-act", GUARANTOR): 638 + 16,
+            ("doc-act", GUARANTOR): 607 + 16,
         }
         attachments = {(f["document_id"], role) for role in result for f in result[role]["file_fields"]}
         assert attachments == {("doc-lease", TENANT), ("doc-act", GUARANTOR)}
         dates = [f for f in all_fields(result) if f["field_type_name"] == "Date"]
         assert all(f["date_format"] == "dd/MM/yyyy" and f["text_property"]["is_fixed_width"] for f in dates)
+
+    def test_guarantor_copies_the_mention_line_by_line_above_his_signature(self):
+        the_plan = plan()
+        result = fields(the_plan)
+        lines = the_plan.part(EnvelopePart.CAUTION_ACT).mention.lines
+        typed = result[GUARANTOR]["text_fields"]
+        assert [f["description_tooltip"] for f in typed] == list(lines)
+        assert all(f["field_type_name"] == "Textfield" and f["is_mandatory"] for f in typed)
+        assert {(f["document_id"], f["page_no"]) for f in typed} == {("doc-act", ACT_PAGES - 1)}
+        signature_y = next(f["y_coord"] for f in result[GUARANTOR]["image_fields"]
+                           if f["field_type_name"] == "Signature" and f["document_id"] == "doc-act")
+        assert all(f["y_coord"] + f["abs_height"] < signature_y for f in typed)
+        assert result[TENANT]["text_fields"] == result[LANDLORD]["text_fields"] == []
+
+    def test_absolute_positions_are_whole_points(self):
+        positions = [f[key] for f in all_fields(fields(plan())) if "x_coord" in f
+                     for key in ("x_coord", "y_coord", "abs_width", "abs_height")]
+        assert all(isinstance(value, int) for value in positions)  # Zoho refuse 288.0 (code 9011)
+
+    def test_longest_mention_still_fits_above_the_signature_block(self):
+        the_plan = plan()
+        act = the_plan.part(EnvelopePart.CAUTION_ACT)
+        longest = replace(act.mention, text=" ".join(["x" * 79] * CautionMention.MAX_LINES))
+        assert len(longest.lines) == CautionMention.MAX_LINES
+        the_plan = replace(the_plan, parts=tuple(replace(p, mention=longest) if p is act else p for p in the_plan.parts))
+        boxes = [(f["x_coord"], f["y_coord"], f["abs_width"], f["abs_height"]) for f in all_fields(fields(the_plan))
+                 if f["document_id"] == "doc-act" and f["page_no"] == ACT_PAGES - 1]
+        for (x1, y1, w1, h1), (x2, y2, w2, h2) in combinations(boxes, 2):
+            assert not (x1 < x2 + w2 and x2 < x1 + w1 and y1 < y2 + h2 and y2 < y1 + h1)
 
     def test_with_visale_two_initials_and_no_act(self):
         result = fields(plan(guarantor=visale_guarantor()))
@@ -126,7 +156,7 @@ class TestLayout:
 
     def test_act_with_an_unexpected_page_count_is_refused(self):
         the_plan = plan()
-        docs = [layout.PlacedDocument(EnvelopePart.LEASE, "l", 10), layout.PlacedDocument(EnvelopePart.CAUTION_ACT, "a", 2)]
+        docs = [layout.PlacedDocument(EnvelopePart.LEASE, "l", 10), layout.PlacedDocument(EnvelopePart.CAUTION_ACT, "a", 3)]
         ids = {s.role: "x" for s in the_plan.signers}
         with pytest.raises(ValueError, match="remesurer"):
             layout.fields_for(the_plan, docs, ids)
@@ -229,7 +259,7 @@ class FakeZohoClient:
             "actions": [{"action_id": f"a{i}", "recipient_email": a["recipient_email"]}
                         for i, a in enumerate(request["actions"])],
             "document_ids": [{"document_id": f"d{i}", "document_name": name[:-4], "total_pages": pages}
-                             for i, (name, pages) in enumerate(zip([f[0] for f in files], [10, 1, 17]))],
+                             for i, (name, pages) in enumerate(zip([f[0] for f in files], [10, 2, 17]))],
         }
 
     def update_request(self, request_id, request):

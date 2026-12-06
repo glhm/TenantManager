@@ -3,7 +3,8 @@ from datetime import date
 import pytest
 
 from src.domain import legal_texts as texts
-from src.domain.clauses import ContractClauses, ReceiptDetail, duration_label
+from src.domain.clauses import CautionMention, ContractClauses, ReceiptDetail, duration_label
+from src.domain.errors import InvalidLease
 from src.domain.lease import LeaseType
 from src.domain.period import Month
 from tests.factories import make_lease, visale_guarantor
@@ -54,3 +55,26 @@ class TestReceiptDetail:
     def test_receipts_are_issued_on_the_8th(self):
         assert self.LEASE.receipt_for(Month(2025, 10)).issue_date == date(2025, 10, 8)
 
+
+
+class TestCautionMention:
+    def test_states_the_commitment_the_cap_in_figures_and_words_the_duration_and_the_waivers(self):
+        text = CautionMention.for_lease(make_lease()).text
+        assert text.startswith("En me portant caution solidaire de Jeanne Dupont, dans la limite de la somme de 39216,00 euros "
+                               "(trente-neuf mille deux cent seize euros) couvrant le paiement du principal et des accessoires")
+        assert "pour une durée de 8 ans" in text
+        assert "sur mes revenus et mes biens si le locataire n'y satisfait pas lui-même" in text
+        assert "En renonçant aux bénéfices de discussion et de division, je m'oblige solidairement" in text
+
+    def test_is_cut_into_short_lines_that_rebuild_the_text(self):
+        mention = CautionMention.for_lease(make_lease())
+        assert all(len(line) <= CautionMention.LINE_CHARS for line in mention.lines)
+        assert " ".join(mention.lines) == mention.text
+
+    def test_no_mention_without_a_caution_act(self):
+        assert CautionMention.for_lease(make_lease(guarantor=visale_guarantor())) is None
+        assert CautionMention.for_lease(make_lease(guarantor=None)) is None
+
+    def test_a_mention_too_long_for_the_act_is_refused(self):
+        with pytest.raises(InvalidLease, match="lignes"):
+            CautionMention("mot " * 200).lines

@@ -7,8 +7,11 @@ par une enveloppe signée (2026-12-06) :
 - texte jusqu'à y 762, numéro de page en bas à droite (x 511-523, y 793-804) : paraphes à y 768, à
   gauche du numéro ;
 - page de signature du bail (saut de page avant) : intitulés « Signature du Bailleur / du Preneur / du
-  garant » à y 74 / 175 / 277 ; acte : « Signature de la caution : » à y 638 (remesuré le 2026-12-06
-  après l'ajout du plafond de la caution).
+  garant » à y 74 / 175 / 277 ;
+- acte (2 pages, saut de page avant l'article 22-1, mesuré le 2026-12-06) : la mention de la caution, en
+  10 pt, imprime une ligne tous les 41,4 points à partir de y 276, chacune suivie d'une ligne vide où le
+  garant la recopie ; toujours 8 lignes (complétées par des lignes vides), donc « Signature de la
+  caution : » reste à y 607.
 
 Annexes (diagnostics, notice) : PDF de toutes tailles, donc positions en pourcentage de la page.
 """
@@ -27,13 +30,19 @@ INITIAL_Y = 768
 INITIAL_X = {TENANT: 330, GUARANTOR: 385, LANDLORD: 440}
 INITIAL_SIZE = (48, 26)
 
-# Pages mesurées : l'encart de l'acte n'est juste que si l'acte tient sur une page.
-MEASURED_PAGES = {EnvelopePart.CAUTION_ACT: 1}
+# Pages mesurées : la mention et l'encart de l'acte ne sont justes que si l'acte a exactement 2 pages.
+MEASURED_PAGES = {EnvelopePart.CAUTION_ACT: 2}
 
 BLOCK_TOP = {
     EnvelopePart.LEASE: {LANDLORD: 74, TENANT: 175, GUARANTOR: 277},
-    EnvelopePart.CAUTION_ACT: {GUARANTOR: 638},
+    EnvelopePart.CAUTION_ACT: {GUARANTOR: 607},
 }
+
+# Mention de la caution : un champ de saisie sous chaque ligne imprimée, avec la ligne en infobulle.
+MENTION_FIRST_Y = 288
+MENTION_LINE_PITCH = 41.4
+MENTION_FIELD = (72, 451, 20)  # x, largeur, hauteur
+MENTION_TEXT = {"text_property": {"is_fixed_width": True, "font_size": 10}}
 
 # Notice d'information (US Letter 612 x 792) : paraphes à x 430 / 485, y 745, ramenés en pourcentage.
 ANNEX_INITIAL_X_PCT = {TENANT: 70.3, GUARANTOR: 79.2}
@@ -49,6 +58,7 @@ _GROUP_OF = {
     "Signature": "image_fields",
     "Initial": "image_fields",
     "Date": "date_fields",
+    "Textfield": "text_fields",
     "Attachment": "file_fields",
 }
 
@@ -79,6 +89,8 @@ def fields_for(plan: SignaturePlan, documents: Sequence[PlacedDocument], action_
         placer = _Placer(document, index, action_ids, fields)
         _initials(placer, part)
         for role in part.signed_by:
+            if part.mention is not None:
+                placer.mention(role, part.mention.lines)
             placer.block(role, BLOCK_TOP[document.part][role], role in part.identity_document_by)
     return fields
 
@@ -110,8 +122,20 @@ class _Placer:
         self.add(role, "Signature", page, (72, top + 16, 451, 40))
         self.add(role, "Date", page, (455, top + 60, 70, 16), date_format="dd/MM/yyyy", **LOCKED_DATE)
 
+    def mention(self, role: SignerRole, lines: Sequence[str]) -> None:
+        """Champs obligatoires où le signataire recopie la mention, ligne par ligne, avant de signer.
+        Zoho ne vérifie pas le texte saisi : le bailleur le compare avant de contresigner."""
+        page = self.document.total_pages - 1
+        x, width, height = MENTION_FIELD
+        for number, line in enumerate(lines, start=1):
+            y = MENTION_FIRST_Y + (number - 1) * MENTION_LINE_PITCH
+            self.add(role, "Textfield", page, (x, y, width, height), field_label=f"Mention ligne {number}",
+                     field_name=f"Mention_{role.name}_{self._index}_{number}", description_tooltip=line,
+                     **MENTION_TEXT)
+
     def add(self, role: SignerRole, kind: str, page: int, box: Box, **extra: Any) -> None:
-        x, y, width, height = box
+        # Points entiers : Zoho refuse 288.0 ou 329.4 (« You have entered too many characters », code 9011).
+        x, y, width, height = (round(value) for value in box)
         self._append(role, kind, page, {"x_coord": x, "y_coord": y, "abs_width": width, "abs_height": height}, extra)
 
     def add_relative(self, role: SignerRole, kind: str, page: int, box: Box) -> None:

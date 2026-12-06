@@ -72,5 +72,9 @@ class Money:
             text += f" et {num2words(cents, lang='fr')} {'centimes' if cents >= 2 else 'centime'}"
         return text
 
+    def in_figures(self) -> str:
+        """1048,5 → « 1048,50 » : virgule décimale, sans séparateur de milliers."""
+        return f"{self.amount:.2f}".replace(".", ",")
+
     def __str__(self) -> str:
         return f"{self.amount:.2f}"

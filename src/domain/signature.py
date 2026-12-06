@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Optional, Tuple
 
+from src.domain.clauses import CautionMention
 from src.domain.errors import DomainError
 from src.domain.lease import Lease
 from src.domain.parties import Landlord, PhysicalGuarantor
@@ -96,6 +97,7 @@ class PartSigning:
     signed_by: Tuple[SignerRole, ...]  # encart complet : signature, nom, mail, date
     initials_on_last_page: bool = True  # la page de signature du bail n'a pas de paraphes
     identity_document_by: Tuple[SignerRole, ...] = ()  # pièce d'identité jointe dans l'encart de ce document
+    mention: Optional[CautionMention] = None  # recopiée par les signataires de ce document avant leur signature
 
 
 @dataclass(frozen=True)
@@ -108,6 +110,8 @@ class SignaturePlan:
     - Le garant physique signe l'acte de caution avec le même encart que le bail.
     - Locataire et garant joignent leur pièce d'identité, une seule fois : le locataire sur le bail, le
       garant sur l'acte de caution. Vérification par SMS si un numéro est connu.
+    - Le garant recopie la mention de l'acte de caution avant de le signer ; le bailleur, qui signe en
+      dernier, vérifie qu'elle est identique.
     """
 
     signers: Tuple[Signer, ...]
@@ -131,7 +135,8 @@ class SignaturePlan:
                              identity_document_by=(SignerRole.TENANT,))]
         if lease.requires_caution_act():  # garant physique : il joint sa pièce d'identité sur l'acte
             parts.append(PartSigning(EnvelopePart.CAUTION_ACT, everyone, (SignerRole.GUARANTOR,),
-                                     identity_document_by=(SignerRole.GUARANTOR,)))
+                                     identity_document_by=(SignerRole.GUARANTOR,),
+                                     mention=CautionMention.for_lease(lease)))
         parts.append(PartSigning(EnvelopePart.ANNEX, others, ()))
         return cls(tuple(signers), tuple(parts))
 

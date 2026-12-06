@@ -5,10 +5,13 @@ Les textes eux-mêmes sont dans legal_texts.py.
 """
 from __future__ import annotations
 
+import textwrap
 from dataclasses import dataclass
+from typing import Optional, Tuple
 
 from src.domain import legal_texts as texts
-from src.domain.lease import Lease, LeaseType
+from src.domain.errors import InvalidLease
+from src.domain.lease import CAUTION_YEARS, Lease, LeaseType
 from src.domain.parties import PhysicalGuarantor, VisaleGuarantor
 from src.domain.receipt import Receipt, ReceiptKind
 
@@ -53,6 +56,42 @@ class ContractClauses:
             case _:
                 guarantee = {}
         return cls(**duration, **guarantee)
+
+
+@dataclass(frozen=True)
+class CautionMention:
+    """Mention que le garant recopie lui-même, ligne par ligne, avant de signer l'acte de caution.
+
+    Sans elle, l'acte est nul (art. 2297 C. civ.). Une mention tapée dans un champ de signature électronique
+    vaut mention manuscrite (art. 1174 C. civ.). Le texte est découpé en lignes courtes : l'acte imprime
+    chaque ligne au-dessus du champ où le garant la recopie, et le bailleur compare mot pour mot avant de
+    contresigner.
+    """
+
+    LINE_CHARS = 80  # une ligne de l'acte, un champ de saisie
+    MAX_LINES = 8  # place réservée dans l'acte
+
+    text: str
+
+    @classmethod
+    def for_lease(cls, lease: Lease) -> Optional[CautionMention]:
+        """Mention de l'acte de caution, ou None si le bail n'a pas d'acte (pas de garant physique)."""
+        if not lease.requires_caution_act():
+            return None
+        cap = lease.caution_cap
+        return cls(texts.mention_caution.format(
+            locataire=lease.tenant.full_name,
+            plafond_chiffres=cap.in_figures(),
+            plafond_lettres=cap.in_words(),
+            duree=duration_label(12 * CAUTION_YEARS),
+        ))
+
+    @property
+    def lines(self) -> Tuple[str, ...]:
+        lines = tuple(textwrap.wrap(self.text, self.LINE_CHARS, break_long_words=False))
+        if len(lines) > self.MAX_LINES:
+            raise InvalidLease(f"Mention de caution de {len(lines)} lignes : l'acte en prévoit {self.MAX_LINES}")
+        return lines
 
 
 @dataclass(frozen=True)
