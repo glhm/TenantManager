@@ -18,10 +18,19 @@ class Tenant:
     email: str = ""
     birth_date: str = ""
     birth_place: str = ""
+    phone: str = ""  # tel que saisi ; sert au code de vérification par SMS de la signature
 
     def __post_init__(self) -> None:
         if not self.full_name.strip():
             raise InvalidLease("Le locataire doit avoir un nom")
+
+
+@dataclass(frozen=True)
+class Landlord:
+    """Le bailleur, signataire du bail."""
+
+    full_name: str
+    email: str
 
 
 class Guarantor(ABC):

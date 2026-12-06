@@ -99,7 +99,10 @@ Règles retenues :
       hauteur de la case (40) et s'élargit avec le nom ; un nom d'environ 40 caractères atteindrait la
       pièce jointe à x 470. Correctif prévu : pièce jointe sur la ligne de l'intitulé, signature en
       pleine largeur.
-- [ ] 2. Domaine : `SignaturePlan` (signataires, ordre, signature / paraphes par document).
+- [x] 2. Domaine : `SignaturePlan` (`src/domain/signature.py`) : signataires, ordre, vérification SMS ou
+      mail, pièce d'identité, paraphes et encarts par document (bail, acte, annexes) ; `PhoneNumber`
+      (formats français, ou « +indicatif numéro ») ; `Landlord` ; `Tenant.phone`. Un signataire sans
+      mail ou un numéro illisible lève `SignatureNotPossible`.
 - [ ] 3. Notion : colonnes `EnvoyerSignature`, `SignatureStatut`, `SignatureId`, téléphone du locataire ;
       schéma, fixture, mapper, `record_signature_status`.
 - [ ] 4. Positions : mesure sur PDF réel (pdfplumber), coordonnées en dur côté infrastructure.

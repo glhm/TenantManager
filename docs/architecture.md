@@ -53,7 +53,7 @@ le loyer et la chambre. Le locataire (la personne) n'en est qu'une partie. D'où
 
 ```
 Lease (agrégat racine)
-├── Tenant              personne : nom, mail, naissance
+├── Tenant              personne : nom, mail, téléphone, naissance
 ├── Property            le bien (description légale, surface habitable typée)
 ├── Room                la chambre louée (surface et volume typés)
 ├── Rent                loyer hors charges + Charges (6 postes) ; total = somme
@@ -78,6 +78,11 @@ Comportements portés par le domaine (et non plus par les use cases ou les mappe
   bail, la garantie et le mois. Les textes juridiques sont dans `domain/legal_texts.py` : ils changent
   avec la loi ou la pratique contractuelle, pas avec l'outil de rendu. Les `{{NOM}}` qu'ils contiennent
   sont une convention du bailleur pour noter des emplacements, remplis au rendu ;
+- `SignaturePlan.for_lease(lease, landlord)` (`domain/signature.py`) : l'enveloppe de signature
+  électronique. Signataires et ordre (locataire et garant physique d'abord, bailleur en dernier),
+  vérification (SMS si un numéro est connu, sinon mail), pièce d'identité exigée (locataire, garant), et
+  pour chaque document qui paraphe et qui signe (bail, acte de caution, annexes du bien). La position des
+  champs sur les pages est un détail de l'adaptateur. `PhoneNumber` lit les formats saisis dans Notion ;
 - `receipt_cover_letter` (`domain/correspondence.py`) : objet et corps du mail qui accompagne la quittance,
   décidés par le bailleur, indépendants du moyen d'envoi. L'alerte d'erreur au bailleur reste dans
   l'application (exploitation).

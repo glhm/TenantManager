@@ -60,7 +60,7 @@ def test_infrastructure_only_implements_ports_and_never_calls_a_use_case():
 
 def test_domain_has_no_third_party_dependency():
     allowed_roots = {"src", "__future__", "abc", "calendar", "dataclasses", "datetime", "decimal", "enum",
-                     "fractions", "typing"}
+                     "fractions", "re", "typing"}
     third_party = {
         module
         for path in (SRC / "domain").rglob("*.py")
