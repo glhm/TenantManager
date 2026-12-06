@@ -187,8 +187,10 @@ Règles retenues :
       - [x] Brouillon Zoho `…056244` (2026-12-06) : champs texte du garant acceptés (page 2, y entiers,
         obligatoires), infobulles enregistrées. Un PUT de champs s'**ajoute** aux champs existants (les
         essais successifs les ont doublés) : brouillon à supprimer par Guilhem.
-      - [ ] Rappeler l'envoi de test `…055330` (ancien acte) et refaire un envoi complet ; contrôler le PDF
-        signé (texte tapé lisible, sur une ligne).
+      - [x] Envoi de test `…055330` (ancien acte) rappelé, 8 brouillons d'essai mis à la corbeille Zoho
+        (2026-12-06, accord de Guilhem). Toutes les enveloppes du compte étaient des essais TEST.
+      - [ ] Envoi de test complet lancé par Guilhem (`main.py --signature --envoi-test`, ligne TEST seule) ;
+        contrôler le PDF signé (texte tapé lisible, sur une ligne).
 
       - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
         dans le bail et l'acte. `reference_index` (domaine) : dernier IRL paru au Journal officiel le jour
