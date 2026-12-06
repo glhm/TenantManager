@@ -7,6 +7,7 @@ from typing import List, Optional, Tuple
 
 from src.domain.lease import Lease
 from src.domain.receipt import Receipt
+from src.domain.rent_index import RentIndex
 from src.domain.signature import EnvelopePart, SignaturePlan
 
 
@@ -75,11 +76,13 @@ class DocumentKind(Enum):
 
 @dataclass(frozen=True)
 class Document:
-    """Un document à produire pour un bail. Une quittance porte en plus le mois concerné."""
+    """Un document à produire pour un bail. Une quittance porte en plus le mois concerné ; le bail et
+    l'acte de caution, l'IRL de référence qu'ils citent (absent quand on ne fait que chercher le document)."""
 
     kind: DocumentKind
     lease: Lease
     receipt: Optional[Receipt] = None
+    rent_index: Optional[RentIndex] = None
 
     def __post_init__(self) -> None:
         if (self.kind is DocumentKind.RECEIPT) != (self.receipt is not None):

@@ -26,10 +26,12 @@ from src.application.ports import (
     LeaseRepository,
     MailDeliveryError,
     Mailer,
+    RentIndexSource,
     SignatureError,
 )
 from src.domain.lease import Lease
 from src.domain.period import Month
+from src.domain.rent_index import RentIndex
 
 
 class RecordingRenderer(DocumentRenderer):
@@ -138,3 +140,11 @@ class RecordingEnvelopeSender(EnvelopeSender):
             raise SignatureError("Zoho Sign injoignable")
         self.sent.append((envelope, draft))
         return f"envelope-{len(self.sent)}"
+
+
+class FixedRentIndices(RentIndexSource):
+    def __init__(self, *indices: RentIndex) -> None:
+        self.indices = list(indices)
+
+    def published(self) -> List[RentIndex]:
+        return self.indices

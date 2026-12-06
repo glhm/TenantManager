@@ -19,17 +19,17 @@ from src.infrastructure.google.gmail import GmailMailer, to_raw_message
 from src.infrastructure.google.naming import document_name, file_label, receipt_pattern
 from src.domain.money import Money
 from src.infrastructure.google.templates import TEMPLATE_PLACEHOLDERS, amount, build_placeholders
-from tests.factories import make_lease, visale_guarantor
+from tests.factories import make_lease, rent_index, visale_guarantor
 
 LEASE_WITH_DEPARTURE = make_lease(arrival=date(2025, 9, 10), departure=date(2026, 6, 15))
 
 
 def documents_of_every_kind():
     lease = LEASE_WITH_DEPARTURE
-    yield Document(DocumentKind.LEASE, lease)
-    yield Document(DocumentKind.LEASE, make_lease(guarantor=visale_guarantor(), lease_type=LeaseType.STUDENT))
-    yield Document(DocumentKind.LEASE, make_lease(guarantor=None))
-    yield Document(DocumentKind.CAUTION_ACT, lease)
+    yield Document(DocumentKind.LEASE, lease, rent_index=rent_index())
+    yield Document(DocumentKind.LEASE, make_lease(guarantor=visale_guarantor(), lease_type=LeaseType.STUDENT), rent_index=rent_index())
+    yield Document(DocumentKind.LEASE, make_lease(guarantor=None), rent_index=rent_index())
+    yield Document(DocumentKind.CAUTION_ACT, lease, rent_index=rent_index())
     yield Document(DocumentKind.DEPOSIT_CERTIFICATE, lease)
     for month in (Month(2025, 9), Month(2025, 10), Month(2026, 6)):
         yield Document(DocumentKind.RECEIPT, lease, lease.receipt_for(month))
@@ -44,7 +44,7 @@ class TestPlaceholders:
         assert unresolved == {}
 
     def test_lease_values(self):
-        values = build_placeholders(Document(DocumentKind.LEASE, make_lease(arrival=date(2025, 9, 10))))
+        values = build_placeholders(Document(DocumentKind.LEASE, make_lease(arrival=date(2025, 9, 10)), rent_index=rent_index()))
         assert values["DATE_CONTRAT"] == "10 Septembre 2025"
         assert values["DATE_FIN"] == "9 Septembre 2026"
         assert values["MONTANT_LOYER"] == "320,00"
@@ -58,24 +58,39 @@ class TestPlaceholders:
         assert "Paul Martin" in values["LA_CAUTION"] and "Rennes" in values["CAUTIONNEMENT"]
 
     def test_caution_act_states_the_cap_in_figures_and_in_words(self):
-        values = build_placeholders(Document(DocumentKind.CAUTION_ACT, make_lease()))
+        values = build_placeholders(Document(DocumentKind.CAUTION_ACT, make_lease(), rent_index=rent_index()))
         assert values["MONTANT_MAX_CAUTION"] == "39216,00"
         assert values["MONTANT_MAX_CAUTION_LETTRES"] == "trente-neuf mille deux cent seize euros"
 
     def test_caution_act_prints_each_mention_line_above_a_blank_line_always_the_same_height(self):
         lease = make_lease()
-        printed = build_placeholders(Document(DocumentKind.CAUTION_ACT, lease))["MENTION_CAUTION"].split("\n")
+        printed = build_placeholders(Document(DocumentKind.CAUTION_ACT, lease, rent_index=rent_index()))["MENTION_CAUTION"].split("\n")
         lines = CautionMention.for_lease(lease).lines
         assert len(printed) == 2 * CautionMention.MAX_LINES - 1  # la signature qui suit ne bouge pas
         assert printed[0::2] == list(lines) + [""] * (CautionMention.MAX_LINES - len(lines))
         assert printed[1::2] == [""] * (CautionMention.MAX_LINES - 1)
 
+    @pytest.mark.parametrize("kind", [DocumentKind.LEASE, DocumentKind.CAUTION_ACT])
+    def test_lease_and_act_cite_the_reference_rent_index(self, kind):
+        index = rent_index(year=2026, quarter=3, value="146.10", published=date(2026, 10, 16))
+        values = build_placeholders(Document(kind, make_lease(), rent_index=index))
+        assert (values["IRL_TRIMESTRE"], values["IRL_DATE_JO"], values["IRL_VALEUR"]) == (
+            "3ᵉ trimestre 2026", "16 Octobre 2026", "146,10")
+
+    def test_first_quarter_is_written_premier(self):
+        values = build_placeholders(Document(DocumentKind.LEASE, make_lease(), rent_index=rent_index(quarter=1)))
+        assert values["IRL_TRIMESTRE"] == "1ᵉʳ trimestre 2026"
+
+    def test_lease_without_rent_index_is_not_generated(self):
+        with pytest.raises(ValueError, match="IRL"):
+            build_placeholders(Document(DocumentKind.LEASE, make_lease()))
+
     def test_no_mention_without_physical_guarantor(self):
-        values = build_placeholders(Document(DocumentKind.LEASE, make_lease(guarantor=visale_guarantor())))
+        values = build_placeholders(Document(DocumentKind.LEASE, make_lease(guarantor=visale_guarantor()), rent_index=rent_index()))
         assert values["MENTION_CAUTION"] == ""
 
     def test_measures_are_plain_french_numbers_the_template_carries_the_unit(self):
-        values = build_placeholders(Document(DocumentKind.LEASE, make_lease()))
+        values = build_placeholders(Document(DocumentKind.LEASE, make_lease(), rent_index=rent_index()))
         assert (values["SURFACE_HABITABLE"], values["SURFACE_CHAMBRE"], values["VOLUME_HABITABLE"]) == (
             "95,5", "9,10", "23,29",
         )
@@ -85,7 +100,7 @@ class TestPlaceholders:
 
     def test_student_lease_with_visale(self):
         lease = make_lease(guarantor=visale_guarantor(), lease_type=LeaseType.STUDENT)
-        values = build_placeholders(Document(DocumentKind.LEASE, lease))
+        values = build_placeholders(Document(DocumentKind.LEASE, lease, rent_index=rent_index()))
         assert values["TYPE_BAIL_MEUBLE"] == "Bail Etudiant"
         assert values["DUREE_CONTRAT"] == "9 mois"
         assert values["LA_CAUTION"] == "" and "visale" in values["CAUTIONNEMENT"]
@@ -127,8 +142,8 @@ class TestNaming:
 
     def test_lease_documents_names(self):
         lease = make_lease()
-        assert document_name(Document(DocumentKind.LEASE, lease)) == "Bail_location_Jeanne_Dupont"
-        assert document_name(Document(DocumentKind.CAUTION_ACT, lease)) == "Acte_de_caution_solidaire_Jeanne_Dupont"
+        assert document_name(Document(DocumentKind.LEASE, lease, rent_index=rent_index())) == "Bail_location_Jeanne_Dupont"
+        assert document_name(Document(DocumentKind.CAUTION_ACT, lease, rent_index=rent_index())) == "Acte_de_caution_solidaire_Jeanne_Dupont"
 
 
 class _Request:
@@ -225,7 +240,7 @@ TEMPLATES = {kind: f"template-{kind.name}" for kind in DocumentKind}
 class TestDocsRenderer:
     def test_copies_fills_exports_then_deletes_the_temporary_copy(self):
         drive, docs = FakeDrive(), FakeDocs()
-        pdf = GoogleDocsRenderer(drive, docs, TEMPLATES).render(Document(DocumentKind.LEASE, make_lease()))
+        pdf = GoogleDocsRenderer(drive, docs, TEMPLATES).render(Document(DocumentKind.LEASE, make_lease(), rent_index=rent_index()))
 
         assert pdf == b"%PDF-exported"
         copy_id = docs.updates[0][0]
@@ -236,7 +251,7 @@ class TestDocsRenderer:
         drive = FakeDrive()
         with pytest.raises(RuntimeError):
             GoogleDocsRenderer(drive, FakeDocs(failing=True), TEMPLATES).render(
-                Document(DocumentKind.LEASE, make_lease())
+                Document(DocumentKind.LEASE, make_lease(), rent_index=rent_index())
             )
         assert drive.calls[-1][0] == "delete"
 
@@ -261,7 +276,7 @@ class TestDriveArchive:
 
     def test_lease_documents_go_to_the_leases_folder(self):
         drive = FakeDrive()
-        self.archive(drive).store(Document(DocumentKind.LEASE, make_lease()), b"%PDF")
+        self.archive(drive).store(Document(DocumentKind.LEASE, make_lease(), rent_index=rent_index()), b"%PDF")
         [item] = drive.items.values()
         assert item["parent"] == "baux"
 
@@ -279,11 +294,11 @@ class TestDriveArchive:
 
     def test_regenerating_trashes_duplicates_left_by_the_old_code(self):
         drive = FakeDrive()
-        name = document_name(Document(DocumentKind.LEASE, make_lease()))
+        name = document_name(Document(DocumentKind.LEASE, make_lease(), rent_index=rent_index()))
         kept, duplicate = drive.add(name, "baux"), drive.add(name, "baux")
         other_tenant = drive.add("Bail_location_Paul_Martin", "baux")
 
-        self.archive(drive).store(Document(DocumentKind.LEASE, make_lease()), b"%PDF-new")
+        self.archive(drive).store(Document(DocumentKind.LEASE, make_lease(), rent_index=rent_index()), b"%PDF-new")
 
         assert drive.items[kept]["content"] == b"%PDF-new"
         assert drive.items[duplicate].get("trashed") is True  # corbeille, pas suppression définitive
@@ -313,14 +328,14 @@ class TestDriveArchive:
         drive = FakeDrive()
         archive = self.archive(drive)
         lease = make_lease()
-        assert archive.find(Document(DocumentKind.LEASE, lease)) is None
-        archive.store(Document(DocumentKind.LEASE, lease), b"%PDF-bail")
+        assert archive.find(Document(DocumentKind.LEASE, lease, rent_index=rent_index())) is None
+        archive.store(Document(DocumentKind.LEASE, lease, rent_index=rent_index()), b"%PDF-bail")
         drive.add("Bail_location_Paul_Martin", "baux")
 
-        found = archive.find(Document(DocumentKind.LEASE, lease))
+        found = archive.find(Document(DocumentKind.LEASE, lease, rent_index=rent_index()))
         assert found.name == "Bail_location_Jeanne_Dupont"
         assert archive.download(found) == b"%PDF-bail"
-        assert archive.find(Document(DocumentKind.CAUTION_ACT, lease)) is None
+        assert archive.find(Document(DocumentKind.CAUTION_ACT, lease, rent_index=rent_index())) is None
 
     def test_property_annexes_come_from_the_configured_ids_in_order(self):
         drive = FakeDrive()

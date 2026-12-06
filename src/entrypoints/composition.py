@@ -15,6 +15,7 @@ from src.infrastructure.google.drive_archive import GoogleDriveArchive
 from src.infrastructure.google.gmail import GmailMailer
 from src.infrastructure.notion.client import NotionClient
 from src.infrastructure.notion.repository import NotionLeaseRepository
+from src.infrastructure.insee import InseeRentIndexSource
 from src.infrastructure.system_clock import ParisClock
 from src.infrastructure.zoho.client import ZohoCredentials, ZohoSignClient
 from src.infrastructure.zoho.envelope_sender import ZohoEnvelopeSender
@@ -63,7 +64,7 @@ def build_application(
 
     return ProcessPendingRequests(
         repository=repository,
-        generate_lease_documents=GenerateLeaseDocuments(renderer, archive),
+        generate_lease_documents=GenerateLeaseDocuments(renderer, archive, InseeRentIndexSource(), ParisClock()),
         generate_receipts=GenerateReceipts(renderer, archive),
         send_monthly_receipt=SendMonthlyReceipt(
             archive,

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from datetime import date
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from src.application.messages import (
     Document,
@@ -20,6 +20,7 @@ from src.application.messages import (
 )
 from src.domain.lease import Lease
 from src.domain.period import Month
+from src.domain.rent_index import RentIndex
 
 
 class LeaseRepository(ABC):
@@ -89,6 +90,16 @@ class Clock(ABC):
     @abstractmethod
     def today(self) -> date:
         """Date du jour."""
+
+
+class RentIndexUnavailable(Exception):
+    """Les IRL publiés n'ont pas pu être lus (service injoignable, réponse illisible)."""
+
+
+class RentIndexSource(ABC):
+    @abstractmethod
+    def published(self) -> Sequence[RentIndex]:
+        """Les derniers IRL publiés (au moins une année). Lève RentIndexUnavailable en cas d'échec."""
 
 
 class SignatureError(Exception):

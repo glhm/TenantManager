@@ -19,7 +19,7 @@ Docs/Drive) et envoie chaque mois la quittance par Gmail via une Lambda AWS.
 - Architecture hexagonale, détaillée dans `docs/architecture.md` (à lire avant de modifier le code) :
   `src/domain` (agrégat `Lease`, value objects, règles métier, textes juridiques ; seule dépendance : `num2words`),
   `src/application` (ports + use cases), `src/infrastructure` (adaptateurs pilotés : Notion, Google
-  Docs/Drive, Gmail, horloge), `src/entrypoints` (adaptateurs pilotants : CLI, Lambda, composition root).
+  Docs/Drive, Gmail, Zoho Sign, IRL de l'INSEE, horloge), `src/entrypoints` (adaptateurs pilotants : CLI, Lambda, composition root).
   `tests/unit/test_architecture.py` vérifie la règle de dépendance.
 - Données : bases Notion (Locataires = un bail par ligne, Biens, Chambres, Garants, Loyers). Tous les noms
   de propriétés sont dans `src/infrastructure/notion/schema.py`, vérifiés contre `tests/fixtures/notion_schema.json`.

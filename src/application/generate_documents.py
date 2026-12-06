@@ -5,8 +5,9 @@ import logging
 from typing import Iterable
 
 from src.application.messages import Document, DocumentKind
-from src.application.ports import DocumentArchive, DocumentRenderer
+from src.application.ports import Clock, DocumentArchive, DocumentRenderer, RentIndexSource
 from src.domain.lease import Lease
+from src.domain.rent_index import reference_index
 
 log = logging.getLogger(__name__)
 
@@ -25,12 +26,25 @@ class _DocumentProducer:
 
 
 class GenerateLeaseDocuments(_DocumentProducer):
-    """Bail, plus l'acte de cautionnement si le garant l'exige."""
+    """Bail, plus l'acte de cautionnement si le garant l'exige.
+
+    Tous deux citent l'IRL de référence : le dernier publié le jour de la génération, qui précède de peu
+    la signature. Sans IRL lisible, rien n'est généré (RentIndexUnavailable remonte).
+    """
+
+    def __init__(self, renderer: DocumentRenderer, archive: DocumentArchive, rent_indices: RentIndexSource,
+                 clock: Clock) -> None:
+        super().__init__(renderer, archive)
+        self._rent_indices = rent_indices
+        self._clock = clock
 
     def execute(self, lease: Lease) -> None:
-        self._produce(Document(DocumentKind.LEASE, lease))
+        index = reference_index(self._rent_indices.published(), self._clock.today())
+        log.info("IRL de référence : T%d %d = %s (JO du %s)", index.quarter, index.year, index.value,
+                 index.published.isoformat())
+        self._produce(Document(DocumentKind.LEASE, lease, rent_index=index))
         if lease.requires_caution_act():
-            self._produce(Document(DocumentKind.CAUTION_ACT, lease))
+            self._produce(Document(DocumentKind.CAUTION_ACT, lease, rent_index=index))
 
 
 class GenerateReceipts(_DocumentProducer):

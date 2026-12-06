@@ -31,7 +31,7 @@ n'importe que le domaine ; seule la *composition root* (`entrypoints/composition
 À l'exécution, l'application appelle l'infrastructure, mais seulement à travers ses ports ; l'infrastructure
 n'appelle jamais un use case. Dans le code, la flèche est inversée : un adaptateur importe le port qu'il
 implémente (inversion de dépendance). `entrypoints/` contient les adaptateurs pilotants (CLI, Lambda), qui
-déclenchent les use cases ; `infrastructure/` les adaptateurs pilotés (Notion, Google, Gmail, horloge).
+déclenchent les use cases ; `infrastructure/` les adaptateurs pilotés (Notion, Google, Gmail, Zoho Sign, INSEE, horloge).
 `tests/unit/test_architecture.py` vérifie ces règles, dont : l'infrastructure n'importe de l'application
 que `ports` et `messages`.
 
@@ -106,7 +106,8 @@ l'instanciation) :
 | `DocumentArchive` | ranger, retrouver, supprimer, télécharger les documents ; donner les annexes du bien (diagnostics, notice) | Google Drive |
 | `Mailer` | envoyer un mail | Gmail |
 | `EnvelopeSender` | créer l'enveloppe de signature (`SignatureEnvelope` : PDF + `SignaturePlan`), poser les champs, l'envoyer ou la laisser en brouillon | Zoho Sign |
-| `Clock` | la date du jour (testabilité de « la quittance du mois en cours ») | horloge système |
+| `RentIndexSource` | les derniers IRL publiés ; `reference_index` (domaine) choisit le dernier paru le jour de la génération, cité par le bail et l'acte | INSEE (service SDMX de la BDM, sans clé) |
+| `Clock` | la date du jour (quittance du mois en cours, IRL de référence) | horloge système |
 
 Use cases : `GenerateLeaseDocuments`, `GenerateReceipts`, `SendMonthlyReceipt`, `RequestLeaseSignature`,
 orchestrés par `ProcessPendingRequests`, qui traduit les cases à cocher en commandes et isole les erreurs

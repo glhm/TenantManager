@@ -15,8 +15,15 @@ from src.application.process_pending_requests import ProcessPendingRequests
 from src.application.send_monthly_receipt import SendMonthlyReceipt
 from src.domain.parties import Tenant
 from src.domain.period import Month
-from tests.factories import make_lease, visale_guarantor
-from tests.fakes import FixedClock, InMemoryArchive, InMemoryLeaseRepository, RecordingMailer, RecordingRenderer
+from tests.factories import make_lease, rent_index, visale_guarantor
+from tests.fakes import (
+    FixedClock,
+    FixedRentIndices,
+    InMemoryArchive,
+    InMemoryLeaseRepository,
+    RecordingMailer,
+    RecordingRenderer,
+)
 
 READY_TO_SEND = PendingRequests(send_receipt=True, sending_status=SendingStatus.READY)
 
@@ -49,12 +56,21 @@ def make_sender(archive, mailer, repository, today=date(2026, 3, 3)):
 
 class TestGenerateLeaseDocuments:
     def test_physical_guarantor_gets_lease_and_caution_act(self, renderer, archive):
-        GenerateLeaseDocuments(renderer, archive).execute(make_lease())
+        GenerateLeaseDocuments(renderer, archive, FixedRentIndices(rent_index()), FixedClock(date(2026, 9, 1))).execute(make_lease())
         assert [d.kind for d in archive.documents] == [DocumentKind.LEASE, DocumentKind.CAUTION_ACT]
 
     def test_visale_gets_only_the_lease(self, renderer, archive):
-        GenerateLeaseDocuments(renderer, archive).execute(make_lease(guarantor=visale_guarantor()))
+        GenerateLeaseDocuments(renderer, archive, FixedRentIndices(rent_index()), FixedClock(date(2026, 9, 1))).execute(make_lease(guarantor=visale_guarantor()))
         assert [d.kind for d in archive.documents] == [DocumentKind.LEASE]
+
+
+    def test_lease_and_act_cite_the_last_index_published_on_generation_day(self, renderer, archive):
+        old = rent_index(quarter=1, published=date(2026, 4, 16))
+        current = rent_index(quarter=2, published=date(2026, 7, 12))
+        future = rent_index(quarter=3, published=date(2026, 10, 16))
+        GenerateLeaseDocuments(renderer, archive, FixedRentIndices(old, future, current),
+                               FixedClock(date(2026, 9, 1))).execute(make_lease())
+        assert [d.rent_index for d in renderer.rendered] == [current, current]
 
 
 class TestGenerateReceipts:
@@ -126,7 +142,7 @@ class TestProcessPendingRequests:
         repository.loaded = loaded
         return ProcessPendingRequests(
             repository,
-            GenerateLeaseDocuments(renderer, archive),
+            GenerateLeaseDocuments(renderer, archive, FixedRentIndices(rent_index()), FixedClock(date(2026, 9, 1))),
             GenerateReceipts(renderer, archive),
             make_sender(archive, mailer, repository),
         )

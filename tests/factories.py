@@ -13,6 +13,7 @@ from src.domain.parties import PhysicalGuarantor, Tenant, VisaleGuarantor
 from src.domain.period import Period
 from src.domain.premises import Property, Room
 from src.domain.rent import ChargeKind, Charges, Rent
+from src.domain.rent_index import RentIndex
 
 
 def make_rent(base: str = "320", **charges: str) -> Rent:
@@ -77,3 +78,8 @@ def make_lease(
         contractual_end=contractual_end,
     )
     return replace(lease, **overrides) if overrides else lease
+
+
+def rent_index(year: int = 2026, quarter: int = 2, value: str = "145.50", published: date = date(2026, 7, 15)) -> RentIndex:
+    """IRL inventé (les vraies valeurs n'ont pas d'importance pour les tests)."""
+    return RentIndex(year, quarter, Decimal(value), published)

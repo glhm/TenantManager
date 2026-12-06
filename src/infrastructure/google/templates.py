@@ -18,7 +18,8 @@ from src.domain.money import Money
 from src.domain.parties import Guarantor, PhysicalGuarantor
 from src.domain.receipt import Receipt, ReceiptKind
 from src.domain.rent import ChargeKind
-from src.infrastructure.french import format_date, month_name
+from src.domain.rent_index import RentIndex
+from src.infrastructure.french import format_date, month_name, quarter_name
 
 Placeholders = Dict[str, str]
 
@@ -32,11 +33,13 @@ TEMPLATE_PLACEHOLDERS: Dict[DocumentKind, FrozenSet[str]] = {
         "ASSAINISSEMENT", "EAU", "CHAUFFAGE", "ELEC", "WIFI", "MENAGE", "MONTANT_CHARGES", "MONTANT_TOTAL",
         "MONTANT_TOTAL_LETTRES", "PRORATA_TOTAL_CC", "TOTAL_1ER_MOIS", "MENTION_SPECIALE_LOYER",
         "MONTANT_GARANTIES", "CAUTIONNEMENT", "DOC_VISA", "SIGN_GARANT", "NOM_GARANT",
+        "IRL_TRIMESTRE", "IRL_DATE_JO", "IRL_VALEUR",
     }),
     DocumentKind.CAUTION_ACT: frozenset({
         "NOM_GARANT", "DATE_NAISSANCE_GARANT", "LIEU_NAISSANCE_GARANT", "ADRESSE_GARANT", "NOM_LOCATAIRE",
         "ADRESSE_LOGEMENT", "DUREE_CONTRAT", "DATE_CONTRAT", "MONTANT_TOTAL", "MONTANT_TOTAL_LETTRES",
         "MONTANT_MAX_CAUTION", "MONTANT_MAX_CAUTION_LETTRES", "MENTION_CAUTION",
+        "IRL_TRIMESTRE", "IRL_DATE_JO", "IRL_VALEUR",
     }),
     DocumentKind.DEPOSIT_CERTIFICATE: frozenset({
         "NOM_LOCATAIRE", "ADRESSE_LOGEMENT", "ANNEE_ARRIVEE", "MONTANT_GARANTIES",
@@ -89,7 +92,20 @@ def build_placeholders(document: Document) -> Placeholders:
     values.update(_guarantor(lease.guarantor))
     if document.receipt is not None:
         values.update(_receipt(lease, document.receipt))
+    if "IRL_VALEUR" in TEMPLATE_PLACEHOLDERS[document.kind]:
+        if document.rent_index is None:
+            raise ValueError(f"{document.kind.value} sans IRL de référence : rien n'est généré")
+        values.update(_rent_index(document.rent_index))
     return _expand(values)
+
+
+def _rent_index(index: RentIndex) -> Placeholders:
+    """IRL de référence cité par la clause de révision du bail et de l'acte de caution."""
+    return {
+        "IRL_TRIMESTRE": quarter_name(index.quarter, index.year),
+        "IRL_DATE_JO": format_date(index.published),
+        "IRL_VALEUR": decimal_fr(index.value),
+    }
 
 
 def _parties_and_premises(lease: Lease) -> Placeholders:

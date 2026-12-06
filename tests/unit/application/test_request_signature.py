@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import date
 
 import pytest
 
@@ -19,8 +20,15 @@ from src.application.request_signature import (
 )
 from src.domain.parties import Landlord
 from src.domain.signature import EnvelopePart, SignatureNotPossible, SignerRole
-from tests.factories import make_lease, physical_guarantor, visale_guarantor
-from tests.fakes import InMemoryArchive, InMemoryLeaseRepository, RecordingEnvelopeSender, RecordingRenderer
+from tests.factories import make_lease, physical_guarantor, rent_index, visale_guarantor
+from tests.fakes import (
+    FixedClock,
+    FixedRentIndices,
+    InMemoryArchive,
+    InMemoryLeaseRepository,
+    RecordingEnvelopeSender,
+    RecordingRenderer,
+)
 
 LANDLORD = Landlord(full_name="Marc Bailleur", email="bailleur@example.com")
 SIGN = PendingRequests(send_for_signature=True)
@@ -143,7 +151,7 @@ class TestSignatureMode:
 
         return ProcessPendingRequests(
             repository,
-            GenerateLeaseDocuments(renderer, archive),
+            GenerateLeaseDocuments(renderer, archive, FixedRentIndices(rent_index()), FixedClock(date(2026, 9, 1))),
             GenerateReceipts(renderer, archive),
             make_sender(archive, None, repository),
             request_signature=RequestLeaseSignature(archive, sender, repository, LANDLORD),

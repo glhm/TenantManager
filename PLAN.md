@@ -190,9 +190,15 @@ Règles retenues :
       - [ ] Rappeler l'envoi de test `…055330` (ancien acte) et refaire un envoi complet ; contrôler le PDF
         signé (texte tapé lisible, sur une ligne).
 
-Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, IRL de référence écrit en dur dans
-le bail et l'acte (2ᵉ trimestre 2025 : doit être le dernier publié à la signature ; en faire un
-placeholder), retirer le contrat Visale des annexes du bail (texte `{{DOC_VISA}}` et clause Visale qui le
+      - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
+        dans le bail et l'acte. `reference_index` (domaine) : dernier IRL paru au Journal officiel le jour
+        de la génération (art. 17-1). Port `RentIndexSource`, adaptateur `infrastructure/insee.py` (service
+        SDMX de la BDM, série 001515333, sans clé ; INSEE injoignable ou réponse illisible : rien n'est
+        généré). Balises `{{IRL_TRIMESTRE}}`, `{{IRL_DATE_JO}}`, `{{IRL_VALEUR}}` dans les deux modèles.
+        TEST regénéré : « 3ᵉ trimestre 2026, Journal officiel du 16 Octobre 2026, 148,06 ».
+        Attention : le modèle de bail est partagé avec `main`, dont le code laisserait ces balises.
+
+Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, retirer le contrat Visale des annexes du bail (texte `{{DOC_VISA}}` et clause Visale qui le
 dit « joint en annexe »).
 
 ## Prochaines étapes

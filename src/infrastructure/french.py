@@ -1,4 +1,4 @@
-"""Noms de mois et dates en français, tels qu'écrits dans Notion et dans les documents."""
+"""Noms de mois, trimestres et dates en français, tels qu'écrits dans Notion et dans les documents."""
 from __future__ import annotations
 
 import re
@@ -49,6 +49,11 @@ def parse_date(text: str) -> date:
         return date(year, month, day)
     except ValueError:
         raise ValueError(f"Date inexistante : {text!r}") from None
+
+
+def quarter_name(quarter: int, year: int) -> str:
+    """(1, 2026) → « 1ᵉʳ trimestre 2026 », (3, 2026) → « 3ᵉ trimestre 2026 »."""
+    return f"{quarter}{'ᵉʳ' if quarter == 1 else 'ᵉ'} trimestre {year}"
 
 
 def format_date(day: date) -> str:
