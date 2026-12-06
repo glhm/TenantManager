@@ -73,6 +73,9 @@ _GROUP_OF = {
     "Attachment": "file_fields",
 }
 
+# Infobulle de la pièce jointe : sans elle, Zoho affiche « Charger une pièce jointe ».
+ID_TOOLTIP = "Chargez votre pièce d'identité (carte d'identité ou passeport, recto verso)"
+
 
 @dataclass(frozen=True)
 class PlacedDocument:
@@ -129,7 +132,7 @@ class _Placer:
         l'intitulé, signature en pleine largeur (une signature tapée s'élargit avec le nom), date dessous."""
         page = self.document.total_pages - 1
         if with_attachment:
-            self.add(role, "Attachment", page, (470, top - 8, 30, 24))
+            self.add(role, "Attachment", page, (470, top - 8, 30, 24), description_tooltip=ID_TOOLTIP)
         self.add(role, "Signature", page, (72, top + 16, 451, 40))
         self.add(role, "Date", page, (455, top + 60, 70, 16), date_format="dd/MM/yyyy", **LOCKED_DATE)
 

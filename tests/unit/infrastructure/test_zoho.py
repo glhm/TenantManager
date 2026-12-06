@@ -174,6 +174,13 @@ class TestLayout:
         dates = [f["field_name"] for f in result[TENANT]["date_fields"]]
         assert dates == [f"Date du locataire, bail n° 1, page {LEASE_PAGES}"]
 
+    def test_attachment_tooltip_asks_for_the_identity_document(self):
+        result = fields(plan())  # sans infobulle, Zoho affiche « Charger une pièce jointe »
+        tooltips = [f["description_tooltip"] for role in (TENANT, GUARANTOR) for f in result[role]["file_fields"]]
+        assert tooltips == [layout.ID_TOOLTIP] * 2
+        assert layout.ID_TOOLTIP.startswith("Chargez votre pièce d'identité")
+        assert len(layout.ID_TOOLTIP) <= 100  # limite de Zoho mesurée
+
 
 class TestExactCopy:
     SENTENCE = "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire."
