@@ -146,7 +146,10 @@ Règles retenues :
       `Envoyé`, ID enregistré, case décochée. Reste : signer, puis contrôler le PDF signé (pages paysage).
       Retour de Guilhem : nom et mail de l'encart modifiables par le signataire. Corrigé : nom, mail et
       date en lecture seule (`text_property.is_read_only` ; la même clé au niveau du champ est refusée,
-      code 9043) ; vérifié sur un brouillon. L'envoi de test en cours date d'avant ce correctif.
+      code 9043) ; vérifié sur un brouillon. Envoi de test Visale rappelé (`POST /requests/{id}/recall`,
+      statut `recalled`) ; nouvel envoi de test complet : garant physique, bien n°1, bail + acte +
+      diagnostic + notice, 3 signataires (locataire et garant en même temps par SMS, bailleur ensuite),
+      champs verrouillés ; Notion `Envoyé` + ID. Reste : signer, puis contrôler le PDF signé.
 
 Plus tard : PDF signé rangé dans Drive et statut `Signé`, annulation, acte de caution à corriger (il dit
 le loyer non révisable alors que le bail a une clause de révision IRL ; art. 22-1 loi de 1989), retirer
