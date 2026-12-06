@@ -10,7 +10,7 @@ from src.domain.lease import LeaseType
 from src.domain.measures import Area, Volume
 from src.domain.money import Money
 from src.domain.parties import PhysicalGuarantor, VisaleGuarantor
-from src.infrastructure.french import amount_in_words, format_date, parse_date, parse_month
+from src.infrastructure.french import format_date, parse_date, parse_month
 from src.infrastructure.notion import mappers, schema
 from src.infrastructure.notion.client import NotionClient
 from src.infrastructure.notion.properties import NotionPage
@@ -44,25 +44,6 @@ def test_select_options_exist_in_the_real_notion_schema():
     assert constants(schema.GuaranteeOptions) <= set(options["Garantie"])
     assert constants(schema.SendingStatusOptions) <= set(options["EnvoiQuittanceResult"])
     assert constants(schema.SignatureStatusOptions) <= set(options["SignatureStatut"])
-
-
-@pytest.mark.parametrize(
-    "value, expected",
-    [
-        ("80", "quatre-vingts euros"),
-        ("81", "quatre-vingt-un euros"),
-        ("71", "soixante et onze euros"),
-        ("200", "deux cents euros"),
-        ("1280", "mille deux cent quatre-vingts euros"),
-        ("39216", "trente-neuf mille deux cent seize euros"),
-        ("1", "un euro"),
-        ("408.50", "quatre cent huit euros et cinquante centimes"),
-        ("100.01", "cent euros et un centime"),
-        ("2000000", "deux millions d'euros"),
-    ],
-)
-def test_amount_in_words_follows_french_spelling(value, expected):
-    assert amount_in_words(Money.of(value)) == expected
 
 
 def test_french_month_parsing_tolerates_case_and_accents():

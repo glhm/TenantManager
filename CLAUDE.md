@@ -17,7 +17,7 @@ Docs/Drive) et envoie chaque mois la quittance par Gmail via une Lambda AWS.
 ## Fonctionnement
 
 - Architecture hexagonale, détaillée dans `docs/architecture.md` (à lire avant de modifier le code) :
-  `src/domain` (agrégat `Lease`, value objects, règles métier, textes juridiques, aucune dépendance),
+  `src/domain` (agrégat `Lease`, value objects, règles métier, textes juridiques ; seule dépendance : `num2words`),
   `src/application` (ports + use cases), `src/infrastructure` (adaptateurs pilotés : Notion, Google
   Docs/Drive, Gmail, horloge), `src/entrypoints` (adaptateurs pilotants : CLI, Lambda, composition root).
   `tests/unit/test_architecture.py` vérifie la règle de dépendance.

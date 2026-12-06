@@ -167,7 +167,7 @@ Règles retenues :
       - [x] Plafond en chiffres et en lettres (2026-12-06) : loyer charges comprises × 12 × 8 ans
         (`Lease.caution_cap`, `CAUTION_YEARS` = les « 8 ans » du modèle), balises
         `{{MONTANT_MAX_CAUTION}}` / `{{MONTANT_MAX_CAUTION_LETTRES}}` dans le modèle d'acte. Montants en
-        lettres par `num2words` (`french.amount_in_words` ; son mode « currency » lit un entier comme des
+        lettres par `num2words` (`Money.in_words`, dans le domaine ; son mode « currency » lit un entier comme des
         centimes, non utilisé). `{MONTANT_TOTAL_LETTRES}` désormais calculé : colonne supprimée de la base
         Loyers (accord de Guilhem). Acte TEST regénéré : 1 page, intitulé remesuré à y 638.
       - [ ] Mention apposée par le garant lui-même (engagement, plafond en lettres et en chiffres,
@@ -195,7 +195,8 @@ annexe »).
 
 ## Décisions
 
-- Architecture hexagonale ; le domaine ne dépend de rien ; l'infrastructure n'importe de l'application que
+- Architecture hexagonale ; le domaine ne dépend de rien sauf `num2words` (montants en lettres = règle
+  métier, art. 2297 C. civ. ; lib plutôt que conversion réécrite, choix de Guilhem le 2026-12-06) ; l'infrastructure n'importe de l'application que
   les ports et les messages (vérifié par test). Builders, Strategy par type de bail, port de logging :
   écartés (raisons dans `docs/architecture.md` §6).
 - Règles métier dans le domaine : prorata unique, date d'émission des quittances (le 8), textes

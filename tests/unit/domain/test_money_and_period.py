@@ -56,3 +56,22 @@ class TestPeriod:
         period = Period(date(2025, 9, 10), date(2026, 6, 15))
         assert not period.is_over_before(Month(2026, 6))
         assert period.is_over_before(Month(2026, 7))
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("80", "quatre-vingts euros"),
+        ("81", "quatre-vingt-un euros"),
+        ("71", "soixante et onze euros"),
+        ("200", "deux cents euros"),
+        ("1280", "mille deux cent quatre-vingts euros"),
+        ("39216", "trente-neuf mille deux cent seize euros"),
+        ("1", "un euro"),
+        ("408.50", "quatre cent huit euros et cinquante centimes"),
+        ("100.01", "cent euros et un centime"),
+        ("2000000", "deux millions d'euros"),
+    ],
+)
+def test_amount_in_words_follows_french_spelling(value, expected):
+    assert Money.of(value).in_words() == expected

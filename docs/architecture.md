@@ -24,8 +24,9 @@ entrypoints  →  infrastructure  →  application  →  domain
  composition)    Docs/Drive, Gmail) ports)           règles métier)
 ```
 
-Les flèches pointent vers l'intérieur. Le domaine n'importe rien du projet ; l'application n'importe que le
-domaine ; seule la *composition root* (`entrypoints/composition.py`) connaît toutes les classes concrètes.
+Les flèches pointent vers l'intérieur. Le domaine n'importe rien du projet, et aucune bibliothèque hors
+`num2words` (montants « en toutes lettres », qui font foi en cas d'écart : règle métier) ; l'application
+n'importe que le domaine ; seule la *composition root* (`entrypoints/composition.py`) connaît toutes les classes concrètes.
 
 À l'exécution, l'application appelle l'infrastructure, mais seulement à travers ses ports ; l'infrastructure
 n'appelle jamais un use case. Dans le code, la flèche est inversée : un adaptateur importe le port qu'il

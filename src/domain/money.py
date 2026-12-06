@@ -6,6 +6,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from typing import Union
 
+from num2words import num2words
+
 _CENT = Decimal("0.01")
 
 Number = Union[int, float, str, Decimal]
@@ -52,6 +54,23 @@ class Money:
         return NotImplemented
 
     __rmul__ = __mul__
+
+    def in_words(self) -> str:
+        """1048,50 → « mille quarante-huit euros et cinquante centimes ».
+
+        Mention « en toutes lettres » du bail et de l'acte de caution : en cas d'écart avec les chiffres,
+        c'est elle qui fait foi (art. 2297 C. civ.). Le mode « currency » de num2words n'est pas utilisé :
+        il lit un entier comme des centimes et écrit « et zéro centimes ».
+        """
+        euros, cents = divmod(int(self.amount * 100), 100)
+        words = num2words(euros, lang="fr")
+        if euros >= 2 and words.endswith(("million", "millions", "milliard", "milliards")):
+            text = f"{words} d'euros"
+        else:
+            text = f"{words} {'euros' if euros >= 2 else 'euro'}"
+        if cents:
+            text += f" et {num2words(cents, lang='fr')} {'centimes' if cents >= 2 else 'centime'}"
+        return text
 
     def __str__(self) -> str:
         return f"{self.amount:.2f}"
