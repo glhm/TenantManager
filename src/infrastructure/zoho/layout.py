@@ -39,15 +39,14 @@ ANNEX_INITIAL_X_PCT = {TENANT: 70.3, GUARANTOR: 79.2}
 ANNEX_INITIAL_Y_PCT = 94.1
 ANNEX_INITIAL_SIZE_PCT = (7.8, 3.3)
 
-# Nom, mail et date : remplis par Zoho (identité de l'invitation, jour de la signature), non modifiables.
-LOCKED_TEXT = {"text_property": {"is_fixed_width": True, "font_size": 9, "is_read_only": True}}
+# Date de signature : remplie par Zoho, non modifiable. Le nom du signataire est écrit dans le modèle, sur
+# la ligne de l'intitulé (un champ Nom en lecture seule reste vide chez Zoho, constaté le 2026-12-06).
+LOCKED_DATE = {"text_property": {"is_fixed_width": True, "font_size": 9, "is_read_only": True}}
 
 GROUPS = ("image_fields", "text_fields", "date_fields", "file_fields")
 _GROUP_OF = {
     "Signature": "image_fields",
     "Initial": "image_fields",
-    "Name": "text_fields",
-    "Email": "text_fields",
     "Date": "date_fields",
     "Attachment": "file_fields",
 }
@@ -102,15 +101,13 @@ class _Placer:
         self._fields = fields
 
     def block(self, role: SignerRole, top: float, with_attachment: bool) -> None:
-        """Encart sous l'intitulé : pièce jointe au bout de la ligne de l'intitulé, signature en pleine
-        largeur (une signature tapée s'élargit avec le nom), puis nom, mail et date sur une ligne."""
+        """Encart sous l'intitulé (qui porte le nom du signataire) : pièce jointe au bout de la ligne de
+        l'intitulé, signature en pleine largeur (une signature tapée s'élargit avec le nom), date dessous."""
         page = self.document.total_pages - 1
         if with_attachment:
             self.add(role, "Attachment", page, (470, top - 8, 30, 24))
         self.add(role, "Signature", page, (72, top + 16, 451, 40))
-        self.add(role, "Name", page, (72, top + 60, 150, 16), name_format="FULL_NAME", **LOCKED_TEXT)
-        self.add(role, "Email", page, (230, top + 60, 220, 16), **LOCKED_TEXT)
-        self.add(role, "Date", page, (455, top + 60, 70, 16), date_format="dd/MM/yyyy", **LOCKED_TEXT)
+        self.add(role, "Date", page, (455, top + 60, 70, 16), date_format="dd/MM/yyyy", **LOCKED_DATE)
 
     def add(self, role: SignerRole, kind: str, page: int, box: Box, **extra: Any) -> None:
         x, y, width, height = box

@@ -31,7 +31,7 @@ TEMPLATE_PLACEHOLDERS: Dict[DocumentKind, FrozenSet[str]] = {
         "ENUMERATION_COMMUNS", "DATE_CONTRAT", "DATE_FIN", "PARAGRAPHE_DUREE_CONTRAT", "MONTANT_LOYER",
         "ASSAINISSEMENT", "EAU", "CHAUFFAGE", "ELEC", "WIFI", "MENAGE", "MONTANT_CHARGES", "MONTANT_TOTAL",
         "MONTANT_TOTAL_LETTRES", "PRORATA_TOTAL_CC", "TOTAL_1ER_MOIS", "MENTION_SPECIALE_LOYER",
-        "MONTANT_GARANTIES", "CAUTIONNEMENT", "DOC_VISA", "SIGN_GARANT",
+        "MONTANT_GARANTIES", "CAUTIONNEMENT", "DOC_VISA", "SIGN_GARANT", "NOM_GARANT",
     }),
     DocumentKind.CAUTION_ACT: frozenset({
         "NOM_GARANT", "DATE_NAISSANCE_GARANT", "LIEU_NAISSANCE_GARANT", "ADRESSE_GARANT", "NOM_LOCATAIRE",
@@ -142,9 +142,10 @@ def _contract(lease: Lease) -> Placeholders:
 
 
 def _guarantor(guarantor: Optional[Guarantor]) -> Placeholders:
-    """Valeurs des emplacements {{..._GARANT}} utilisés par les clauses et l'acte de caution."""
+    """Valeurs des emplacements {{..._GARANT}} utilisés par les clauses, la page de signature du bail
+    (vide sans garant physique) et l'acte de caution."""
     if not isinstance(guarantor, PhysicalGuarantor):
-        return {}
+        return {"NOM_GARANT": ""}
     return {
         "NOM_GARANT": guarantor.full_name,
         "ADRESSE_GARANT": guarantor.address,

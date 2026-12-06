@@ -53,7 +53,7 @@ class TestLayout:
             assert layout.initial_count(result, role, "doc-lease") == LEASE_PAGES - 1
             assert layout.initial_count(result, role, "doc-act") == ACT_PAGES
         last_page = [f for f in all_fields(result) if f["document_id"] == "doc-lease" and f["page_no"] == LEASE_PAGES - 1]
-        assert {f["field_type_name"] for f in last_page} == {"Signature", "Name", "Email", "Date", "Attachment"}
+        assert {f["field_type_name"] for f in last_page} == {"Signature", "Date", "Attachment"}
 
     def test_annexes_are_initialled_by_tenant_and_guarantor_in_percent_of_the_page(self):
         result = fields(plan())
@@ -81,9 +81,11 @@ class TestLayout:
         assert attachments == {TENANT: ["doc-lease"], GUARANTOR: ["doc-act"], LANDLORD: []}
         assert all(f["is_mandatory"] for role in result for f in result[role]["file_fields"])
 
-    def test_name_email_and_date_cannot_be_edited_by_the_signer(self):
-        text_and_dates = [f for f in all_fields(fields(plan())) if f["field_type_name"] in ("Name", "Email", "Date")]
-        assert text_and_dates and all(f["text_property"]["is_read_only"] for f in text_and_dates)  # clé dans text_property, pas au niveau du champ (refusée : code 9043)
+    def test_date_cannot_be_edited_and_names_come_from_the_document(self):
+        all_ = all_fields(fields(plan()))
+        dates = [f for f in all_ if f["field_type_name"] == "Date"]
+        assert dates and all(f["text_property"]["is_read_only"] for f in dates)  # clé dans text_property (code 9043)
+        assert not [f for f in all_ if f["field_type_name"] in ("Name", "Email")]  # en lecture seule, ils restent vides
 
     def test_signature_blocks(self):
         result = fields(plan())

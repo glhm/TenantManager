@@ -27,7 +27,7 @@ cautionnement_physique = "Il est expressément convenu entre les parties que le 
 
 cautionnement_visale = "Le Bailleur a signé un contrat de cautionnement visale avec Action Logement Services. Le contrat de cautionnement visale est joint en annexe de bail. En cas de défaut de paiement de la part du locataire, le bailleur pourra faire appel à cette garantie conformément aux conditions prévues par le dispositif décrit dans le contrat de cautionnement annexé."
 
-signature_des_garants = "Signature du garant"
+signature_des_garants = "Signature du garant :"  # suivi de {{NOM_GARANT}} dans le modèle
 
 doc_visale = "F - Le Contrat de cautionnement visale" 
 
