@@ -100,7 +100,7 @@ l'instanciation) :
 
 | Port | Rôle | Adaptateur |
 |---|---|---|
-| `LeaseRepository` | charger les baux avec une demande en attente, enregistrer le résultat d'un envoi | Notion |
+| `LeaseRepository` | charger les baux avec une demande en attente, enregistrer le résultat d'un envoi (quittance, signature : statut et ID de l'enveloppe) | Notion |
 | `DocumentRenderer` | produire le PDF d'un document (bail, caution, attestation, quittance) | Google Docs |
 | `DocumentArchive` | ranger, retrouver, supprimer, télécharger les documents | Google Drive |
 | `Mailer` | envoyer un mail | Gmail |

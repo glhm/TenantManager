@@ -84,6 +84,8 @@ def to_requests(page: NotionPage) -> PendingRequests:
         send_receipt=page.checkbox(Tenants.SEND_RECEIPT),
         receipt_years=tuple(sorted(years)),
         sending_status=_SENDING_STATUSES.get(page.select(Tenants.SENDING_STATUS), SendingStatus.UNSET),
+        send_for_signature=page.checkbox(Tenants.SEND_FOR_SIGNATURE),
+        signature_id=page.text(Tenants.SIGNATURE_ID),
     )
 
 
@@ -120,6 +122,7 @@ def to_lease(
                 email=page.text(Tenants.EMAIL),
                 birth_date=page.text(Tenants.BIRTH_DATE),
                 birth_place=page.text(Tenants.BIRTH_PLACE),
+                phone=page.phone(Tenants.PHONE),
             ),
             property=to_property(property_page),
             room=to_room(room_page),

@@ -14,6 +14,7 @@ from src.application.messages import (
     Email,
     LoadedLeases,
     SendingStatus,
+    SignatureStatus,
     StoredFile,
 )
 from src.application.ports import (
@@ -82,12 +83,16 @@ class InMemoryLeaseRepository(LeaseRepository):
     def __init__(self, loaded: Optional[LoadedLeases] = None) -> None:
         self.loaded = loaded or LoadedLeases()
         self.statuses: Dict[str, SendingStatus] = {}
+        self.signatures: Dict[str, Tuple[SignatureStatus, str]] = {}
 
     def load_pending(self) -> LoadedLeases:
         return self.loaded
 
     def record_sending_status(self, lease_id: str, status: SendingStatus) -> None:
         self.statuses[lease_id] = status
+
+    def record_signature_status(self, lease_id: str, status: SignatureStatus, envelope_id: str = "") -> None:
+        self.signatures[lease_id] = (status, envelope_id)
 
 
 class FixedClock(Clock):

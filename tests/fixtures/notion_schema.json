@@ -1,5 +1,5 @@
 {
-  "_comment": "Instantané du schéma réel des bases Notion (noms et types de propriétés uniquement), relevé le 2026-11-29.",
+  "_comment": "Instantané du schéma réel des bases Notion (noms et types de propriétés uniquement), relevé le 2026-11-29 ; colonnes de la signature ajoutées le 2026-12-06.",
   "Locataires": {
     "{NOM_LOCATAIRE}": "title", "Mail": "text", "{DATE_NAISSANCE_LOCATAIRE}": "text", "{LIEU_NAISSANCE_LOCATAIRE}": "text",
     "{JOUR_ARRIVEE}": "number", "{MOIS_ARRIVEE}": "text", "{ANNEE_ARRIVEE}": "number",
@@ -9,7 +9,8 @@
     "{N_VISALE}": "text", "{N_CONTRAT_VISALE}": "text", "{DATE_EMISSION_VISALE}": "text",
     "🏠 Biens": "relation", "🛏️ Chambres": "relation", "💲 Loyers": "relation", "🪙 Garants": "relation",
     "ActiverGeneration": "checkbox", "ActiverGenerationQuittances": "checkbox", "ANNEES": "multi_select",
-    "EnvoyerQuittance": "checkbox", "EnvoiQuittanceResult": "select", "Masquer": "checkbox"
+    "EnvoyerQuittance": "checkbox", "EnvoiQuittanceResult": "select", "Masquer": "checkbox",
+    "Téléphone": "phone_number", "EnvoyerSignature": "checkbox", "SignatureStatut": "select", "SignatureId": "text"
   },
   "Biens": {
     "{ADRESSE_LOGEMENT}": "title", "{DESIGNATION_BIEN}": "text", "{TYPE_HABITAT}": "text", "{REGIME_JURIDIQUE}": "text",
@@ -35,6 +36,7 @@
   "_select_options": {
     "TypeDeBail": ["Meuble", "Etudiant"],
     "Garantie": ["Visale", "Physique"],
-    "EnvoiQuittanceResult": ["Success", "Failure", "Reinit"]
+    "EnvoiQuittanceResult": ["Success", "Failure", "Reinit"],
+    "SignatureStatut": ["Envoyé", "Échec", "Signé"]
   }
 }

@@ -18,6 +18,14 @@ class SendingStatus(Enum):
     FAILURE = "failure"
 
 
+class SignatureStatus(Enum):
+    """État de l'envoi du bail en signature électronique."""
+
+    SENT = "sent"
+    FAILED = "failed"
+    SIGNED = "signed"  # plus tard : PDF signé récupéré
+
+
 @dataclass(frozen=True)
 class PendingRequests:
     """Ce que l'utilisateur a demandé pour un bail (cases à cocher)."""
@@ -27,6 +35,8 @@ class PendingRequests:
     send_receipt: bool = False
     receipt_years: Tuple[int, ...] = ()
     sending_status: SendingStatus = SendingStatus.UNSET
+    send_for_signature: bool = False
+    signature_id: str = ""  # enveloppe déjà envoyée : rempli = pas de second envoi
 
     @property
     def wants_receipt_sent(self) -> bool:

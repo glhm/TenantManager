@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.application.messages import SendingStatus
+from src.application.messages import SendingStatus, SignatureStatus
 from src.domain.lease import LeaseType
 from src.domain.measures import Area, Volume
 from src.domain.money import Money
@@ -43,6 +43,7 @@ def test_select_options_exist_in_the_real_notion_schema():
     assert constants(schema.LeaseTypeOptions) <= set(options["TypeDeBail"])
     assert constants(schema.GuaranteeOptions) <= set(options["Garantie"])
     assert constants(schema.SendingStatusOptions) <= set(options["EnvoiQuittanceResult"])
+    assert constants(schema.SignatureStatusOptions) <= set(options["SignatureStatut"])
 
 
 def test_french_month_parsing_tolerates_case_and_accents():
@@ -103,6 +104,10 @@ class TestLeaseMapping:
         assert isinstance(lease.guarantor, PhysicalGuarantor)
         assert lease.guarantor.email == "paul@example.com"
         assert lease.contractual_end == date(2026, 9, 9)  # « 9 septembre 2026 » dans Notion
+
+    def test_reads_the_tenant_phone(self):
+        assert build().tenant.phone == ""
+        assert build(np.tenant_page(Téléphone=np.phone("06 00 00 00 00"))).tenant.phone == "06 00 00 00 00"
 
     def test_reads_departure_from_numeric_month(self):
         lease = build(np.tenant_page(**{
@@ -166,6 +171,15 @@ class TestRequestsMapping:
         assert requests.receipt_years == (2025, 2026)
         assert requests.wants_receipt_sent
 
+    def test_reads_the_signature_request(self):
+        requests = mappers.to_requests(NotionPage(np.tenant_page(**{
+            "EnvoyerSignature": np.checkbox(True),
+            "SignatureId": np.text("env-42"),
+        })))
+        assert requests.send_for_signature
+        assert requests.signature_id == "env-42"
+        assert not mappers.to_requests(NotionPage(np.tenant_page())).send_for_signature
+
     def test_missing_relation_is_reported(self):
         page = NotionPage(np.tenant_page(**{"🛏️ Chambres": np.relation()}))
         with pytest.raises(mappers.NotionMappingError, match="chambre"):
@@ -223,6 +237,23 @@ class TestRepository:
         client = FakeNotionClient([], {})
         NotionLeaseRepository(client, "db").record_sending_status("tenant-1", SendingStatus.SUCCESS)
         assert client.updates == [("tenant-1", {"EnvoiQuittanceResult": {"select": {"name": "Success"}}})]
+
+    def test_sent_signature_keeps_the_envelope_id_and_closes_the_request(self):
+        client = FakeNotionClient([], {})
+        NotionLeaseRepository(client, "db").record_signature_status("tenant-1", SignatureStatus.SENT, "env-42")
+        assert client.updates == [("tenant-1", {
+            "SignatureStatut": {"select": {"name": "Envoyé"}},
+            "SignatureId": {"rich_text": [{"text": {"content": "env-42"}}]},
+            "EnvoyerSignature": {"checkbox": False},
+        })]
+
+    def test_failed_signature_leaves_the_request_open(self):
+        client = FakeNotionClient([], {})
+        NotionLeaseRepository(client, "db").record_signature_status("tenant-1", SignatureStatus.FAILED)
+        assert client.updates == [("tenant-1", {"SignatureStatut": {"select": {"name": "Échec"}}})]
+
+    def test_a_signature_request_alone_makes_the_row_pending(self):
+        assert {"property": "EnvoyerSignature", "checkbox": {"equals": True}} in PENDING_FILTER["or"]
 
 
 class FakeResponse:

@@ -29,6 +29,10 @@ def checkbox(value: bool) -> Dict[str, Any]:
     return {"type": "checkbox", "checkbox": value}
 
 
+def phone(value: Optional[str]) -> Dict[str, Any]:
+    return {"type": "phone_number", "phone_number": value}
+
+
 def relation(*ids: str) -> Dict[str, Any]:
     return {"type": "relation", "relation": [{"id": i} for i in ids], "has_more": False}
 
@@ -69,6 +73,10 @@ def tenant_page(page_id: str = "tenant-1", **overrides: Dict[str, Any]) -> Dict[
         "ANNEES": multi_select(["2026", "2025"]),
         "EnvoyerQuittance": checkbox(False),
         "EnvoiQuittanceResult": select(None),
+        "Téléphone": phone(None),
+        "EnvoyerSignature": checkbox(False),
+        "SignatureStatut": select(None),
+        "SignatureId": text(""),
     }
     props.update(overrides)
     return page(page_id, **props)

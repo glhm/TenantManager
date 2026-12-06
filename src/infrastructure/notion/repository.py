@@ -2,17 +2,17 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 import requests as requests_lib
 
-from src.application.messages import LoadedLeases, PendingLease, RejectedLease, SendingStatus
+from src.application.messages import LoadedLeases, PendingLease, RejectedLease, SendingStatus, SignatureStatus
 from src.application.ports import LeaseRepository
 from src.domain.lease import Lease
 from src.infrastructure.notion import mappers
 from src.infrastructure.notion.client import NotionClient
 from src.infrastructure.notion.properties import NotionPage
-from src.infrastructure.notion.schema import SendingStatusOptions, Tenants
+from src.infrastructure.notion.schema import SendingStatusOptions, SignatureStatusOptions, Tenants
 
 log = logging.getLogger(__name__)
 
@@ -22,6 +22,7 @@ PENDING_FILTER = {
         {"property": Tenants.GENERATE_LEASE, "checkbox": {"equals": True}},
         {"property": Tenants.GENERATE_RECEIPTS, "checkbox": {"equals": True}},
         {"property": Tenants.SEND_RECEIPT, "checkbox": {"equals": True}},
+        {"property": Tenants.SEND_FOR_SIGNATURE, "checkbox": {"equals": True}},
     ]
 }
 
@@ -29,6 +30,12 @@ _STATUS_OPTIONS = {
     SendingStatus.READY: SendingStatusOptions.READY,
     SendingStatus.SUCCESS: SendingStatusOptions.SUCCESS,
     SendingStatus.FAILURE: SendingStatusOptions.FAILURE,
+}
+
+_SIGNATURE_OPTIONS = {
+    SignatureStatus.SENT: SignatureStatusOptions.SENT,
+    SignatureStatus.FAILED: SignatureStatusOptions.FAILED,
+    SignatureStatus.SIGNED: SignatureStatusOptions.SIGNED,
 }
 
 
@@ -58,6 +65,14 @@ class NotionLeaseRepository(LeaseRepository):
         if option is None:
             raise ValueError(f"Statut non enregistrable dans Notion : {status}")
         self._client.update_page(lease_id, {Tenants.SENDING_STATUS: {"select": {"name": option}}})
+
+    def record_signature_status(self, lease_id: str, status: SignatureStatus, envelope_id: str = "") -> None:
+        properties: Dict[str, Any] = {Tenants.SIGNATURE_STATUS: {"select": {"name": _SIGNATURE_OPTIONS[status]}}}
+        if envelope_id:
+            properties[Tenants.SIGNATURE_ID] = {"rich_text": [{"text": {"content": envelope_id}}]}
+        if status is SignatureStatus.SENT:
+            properties[Tenants.SEND_FOR_SIGNATURE] = {"checkbox": False}
+        self._client.update_page(lease_id, properties)
 
     def _build_lease(self, page: NotionPage, cache: Dict[str, NotionPage]) -> Lease:
         ids = mappers.related_ids(page)

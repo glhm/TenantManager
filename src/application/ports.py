@@ -9,7 +9,7 @@ from abc import ABC, abstractmethod
 from datetime import date
 from typing import List
 
-from src.application.messages import Document, Email, LoadedLeases, SendingStatus, StoredFile
+from src.application.messages import Document, Email, LoadedLeases, SendingStatus, SignatureStatus, StoredFile
 from src.domain.lease import Lease
 from src.domain.period import Month
 
@@ -22,6 +22,14 @@ class LeaseRepository(ABC):
     @abstractmethod
     def record_sending_status(self, lease_id: str, status: SendingStatus) -> None:
         """Enregistre le résultat de l'envoi de la quittance."""
+
+    @abstractmethod
+    def record_signature_status(self, lease_id: str, status: SignatureStatus, envelope_id: str = "") -> None:
+        """Enregistre le résultat de l'envoi en signature.
+
+        Envoyé : l'identifiant de l'enveloppe est gardé et la demande est close (case décochée).
+        Échec : la demande reste ouverte, pour relancer après correction.
+        """
 
 
 class DocumentRenderer(ABC):

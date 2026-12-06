@@ -10,6 +10,7 @@ class Tenants:
 
     NAME = "{NOM_LOCATAIRE}"
     EMAIL = "Mail"
+    PHONE = "Téléphone"
     BIRTH_DATE = "{DATE_NAISSANCE_LOCATAIRE}"
     BIRTH_PLACE = "{LIEU_NAISSANCE_LOCATAIRE}"
 
@@ -38,6 +39,9 @@ class Tenants:
     RECEIPT_YEARS = "ANNEES"
     SEND_RECEIPT = "EnvoyerQuittance"
     SENDING_STATUS = "EnvoiQuittanceResult"
+    SEND_FOR_SIGNATURE = "EnvoyerSignature"
+    SIGNATURE_STATUS = "SignatureStatut"
+    SIGNATURE_ID = "SignatureId"
 
 
 class LeaseTypeOptions:
@@ -54,6 +58,12 @@ class SendingStatusOptions:
     READY = "Reinit"
     SUCCESS = "Success"
     FAILURE = "Failure"
+
+
+class SignatureStatusOptions:
+    SENT = "Envoyé"
+    FAILED = "Échec"
+    SIGNED = "Signé"
 
 
 class Properties:

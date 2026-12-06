@@ -103,8 +103,12 @@ Règles retenues :
       mail, pièce d'identité, paraphes et encarts par document (bail, acte, annexes) ; `PhoneNumber`
       (formats français, ou « +indicatif numéro ») ; `Landlord` ; `Tenant.phone`. Un signataire sans
       mail ou un numéro illisible lève `SignatureNotPossible`.
-- [ ] 3. Notion : colonnes `EnvoyerSignature`, `SignatureStatut`, `SignatureId`, téléphone du locataire ;
-      schéma, fixture, mapper, `record_signature_status`.
+- [x] 3. Notion (2026-12-06) : colonnes créées dans Locataires : `EnvoyerSignature` (case),
+      `SignatureStatut` (Envoyé / Échec / Signé), `SignatureId` (texte), `Téléphone` (téléphone du
+      locataire ; celui du garant est déjà dans Garants). Schéma, fixture, mapper (`Tenant.phone`,
+      `PendingRequests.send_for_signature` / `signature_id`), filtre des lignes en attente,
+      `record_signature_status` : « Envoyé » garde l'ID et décoche la case, « Échec » laisse la demande
+      ouverte. Rien n'exécute encore la demande (étape 7) : une ligne cochée est chargée puis ignorée.
 - [ ] 4. Positions : mesure sur PDF réel (pdfplumber), coordonnées en dur côté infrastructure.
 - [ ] 5. Client et adaptateur Zoho (port `SignatureService`) : token en cache, upload, champs, envoi.
 - [ ] 6. Drive : retrouver bail, acte et annexes du bien.
