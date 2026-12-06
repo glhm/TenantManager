@@ -95,26 +95,26 @@ class TestLayout:
                       for role in result for f in result[role]["image_fields"] if f["field_type_name"] == "Signature"}
         assert signatures == {
             ("doc-lease", LANDLORD): 74 + 16, ("doc-lease", TENANT): 175 + 16, ("doc-lease", GUARANTOR): 277 + 16,
-            ("doc-act", GUARANTOR): 662 + 16,
+            ("doc-act", GUARANTOR): 643 + 16,
         }
         attachments = {(f["document_id"], role) for role in result for f in result[role]["file_fields"]}
         assert attachments == {("doc-lease", TENANT), ("doc-act", GUARANTOR)}
         dates = [f for f in all_fields(result) if f["field_type_name"] == "Date"]
         assert all(f["date_format"] == "dd/MM/yyyy" and f["text_property"]["is_fixed_width"] for f in dates)
 
-    def test_guarantor_copies_each_sentence_of_the_mention_in_its_own_blue_field(self):
+    def test_guarantor_copies_each_line_of_the_mention_in_its_own_blue_field(self):
         the_plan = plan()
         result = fields(the_plan)
-        sentences = the_plan.part(EnvelopePart.CAUTION_ACT).mention.sentences
+        lines = the_plan.part(EnvelopePart.CAUTION_ACT).mention.lines
         typed = result[GUARANTOR]["text_fields"]
-        assert [f["field_name"] for f in typed] == [f"Phrase {n}" for n in range(1, len(sentences) + 1)]
-        assert [f["description_tooltip"] for f in typed] == list(sentences)
+        assert [f["field_name"] for f in typed] == [f"Ligne {n}" for n in range(1, len(lines) + 1)]
+        assert [f["description_tooltip"] for f in typed] == list(lines)  # la ligne reste en infobulle
         assert all(f["field_type_name"] == "Textfield" and f["is_mandatory"] for f in typed)
         assert all(f["text_property"]["font_color"] == "1F4E9F" for f in typed)  # « le texte en bleu » de l'acte
-        assert [f["validation"] for f in typed] == [layout.exact_copy(s, n) for n, s in enumerate(sentences, 1)]
+        assert [f["validation"] for f in typed] == [layout.exact_copy(s, n) for n, s in enumerate(lines, 1)]
         assert {(f["document_id"], f["page_no"]) for f in typed} == {("doc-act", ACT_PAGES - 1)}
-        # entre le bloc imprimé (fin y 416) et la légende (y 618), au-dessus de la signature
-        assert all(416 <= f["y_coord"] and f["y_coord"] + f["abs_height"] <= 618 for f in typed)
+        # entre le bloc imprimé (fin y 396) et la légende (y 599), au-dessus de la signature
+        assert all(396 <= f["y_coord"] and f["y_coord"] + f["abs_height"] <= 599 for f in typed)
         assert result[TENANT]["text_fields"] == result[LANDLORD]["text_fields"] == []
 
     def test_absolute_positions_are_whole_points(self):
@@ -125,7 +125,7 @@ class TestLayout:
     def test_longest_mention_still_fits_above_the_signature_block(self):
         the_plan = plan()
         act = the_plan.part(EnvelopePart.CAUTION_ACT)
-        longest = CautionMention(("x" * CautionMention.MAX_CHARS,) * CautionMention.SENTENCES)
+        longest = CautionMention(("x" * CautionMention.MAX_CHARS,) * CautionMention.LINES)
         the_plan = replace(the_plan, parts=tuple(replace(p, mention=longest) if p is act else p for p in the_plan.parts))
         boxes = [(f["x_coord"], f["y_coord"], f["abs_width"], f["abs_height"]) for f in all_fields(fields(the_plan))
                  if f["document_id"] == "doc-act" and f["page_no"] == ACT_PAGES - 1]
@@ -183,52 +183,63 @@ class TestLayout:
 
 
 class TestExactCopy:
-    SENTENCE = "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire."
+    LINE = "et reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire"
 
-    def matches(self, typed, sentence=SENTENCE):
-        return re.fullmatch(layout.exact_copy(sentence, 7)["validation_regex"], typed) is not None
+    def matches(self, typed, line=LINE):
+        return re.fullmatch(layout.exact_copy(line, 7)["validation_regex"], typed) is not None
 
     def test_zoho_custom_validation(self):
-        validation = layout.exact_copy(self.SENTENCE, 7)
+        validation = layout.exact_copy(self.LINE, 7)
         assert validation["validation_type"] == "CUSTOM"
-        assert "phrase 7" in validation["validation_error_message"]
+        assert validation["validation_error_message"] == "Recopiez la ligne 7 exactement, accents et ponctuation compris."
 
     @pytest.mark.parametrize("typed", [
-        SENTENCE,
-        "Je reconnais ne pouvoir exiger du bailleur qu\u2019il poursuive d\u2019abord le locataire.",  # iPhone
-        "« Je reconnais  ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire. »",
-        " Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire. ",
+        LINE,
+        "et reconnais ne pouvoir exiger du bailleur qu\u2019il poursuive d\u2019abord le locataire",  # iPhone
+        "et reconnais  ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire",
+        " et reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire ",
     ])
-    def test_accepts_the_same_sentence(self, typed):
+    def test_accepts_the_same_line(self, typed):
         assert self.matches(typed)
 
     @pytest.mark.parametrize("typed", [
-        "je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",
-        "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire",
-        "Je reconnais ne pas pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",
-        "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive dabord le locataire.",
-        "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire. Et plus.",
+        "Et reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire",
+        "et reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",
+        "et reconnais ne pas pouvoir exiger du bailleur qu'il poursuive d'abord le locataire",
+        "et reconnais ne pouvoir exiger du bailleur qu'il poursuive dabord le locataire",
+        "et reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire et plus",
         "",
     ])
     def test_refuses_anything_else(self, typed):
         assert not self.matches(typed)
 
-    def test_longest_sentence_stays_within_zoho_limits(self):
-        sentence = "Je reconnais qu'il l'a d'abord : " + "a b " * 40
-        sentence = sentence[:CautionMention.MAX_CHARS]
-        validation = layout.exact_copy(sentence, 8)
+    def test_quotes_of_the_first_and_last_lines_may_be_typed_or_not(self):
+        first = "Je me porte caution solidaire de Jeanne Dupont"
+        assert self.matches(first, first) and self.matches("« Je me porte caution solidaire de Jeanne Dupont", first)
+        last = "ou qu'il divise ses poursuites entre les cautions."
+        assert self.matches(last, last) and self.matches("ou qu'il divise ses poursuites entre les cautions. »", last)
+
+    def test_the_comma_ending_a_line_is_required(self):
+        line = "dans la limite de la somme de 39216 euros, principal et accessoires compris,"
+        assert self.matches(line, line)
+        assert not self.matches(line[:-1], line)
+
+    def test_longest_line_stays_within_zoho_limits(self):
+        line = "Je reconnais qu'il l'a d'abord : " + "a b " * 40
+        line = line[:CautionMention.MAX_CHARS]
+        validation = layout.exact_copy(line, 8)
         assert len(validation["validation_regex"]) <= layout.REGEX_MAX == 255
         assert len(validation["validation_error_message"]) <= layout.ERROR_MESSAGE_MAX
 
     def test_figures_letters_and_accents_must_be_exact(self):
-        figures = "Il est limité à la somme de 39216,00 euros."
-        assert self.matches(figures, figures)
-        assert not self.matches("Il est limité à la somme de 39 216,00 euros.", figures)
-        assert not self.matches("Il est limite a la somme de 39216,00 euros.", figures)
-        assert not self.matches("Il est limité à la somme de 39216.00 euros.", figures)  # le point n'est pas joker
-        letters = "Soit en toutes lettres : trente-neuf mille deux cent seize euros."
-        assert self.matches("Soit en toutes lettres: trente-neuf mille deux cent seize euros.", letters)
-        assert not self.matches("Soit en toutes lettres : trente neuf mille deux cent seize euros.", letters)
+        figures = "dans la limite de la somme de 39216 euros, principal et accessoires compris,"
+        assert not self.matches("dans la limite de la somme de 39 216 euros, principal et accessoires compris,", figures)
+        assert not self.matches("dans la limite de la somme de 39216 euros, principal et accessoires compris.", figures)
+        letters = "soit en toutes lettres : trente-neuf mille deux cent seize euros,"
+        assert self.matches("soit en toutes lettres: trente-neuf mille deux cent seize euros,", letters)
+        assert not self.matches("soit en toutes lettres : trente neuf mille deux cent seize euros,", letters)
+        accents = "et m'engage à payer au bailleur ce que lui doit le locataire en cas de défaillance de celui-ci,"
+        assert not self.matches(accents.replace("défaillance", "defaillance"), accents)
 
 
 class FakeResponse:

@@ -110,8 +110,8 @@ class SignaturePlan:
     - Le garant physique signe l'acte de caution avec le même encart que le bail.
     - Locataire et garant joignent leur pièce d'identité, une seule fois : le locataire sur le bail, le
       garant sur l'acte de caution. Vérification par SMS si un numéro est connu.
-    - Le garant recopie la mention de l'acte de caution, phrase par phrase, avant de le signer ; le
-      service de signature refuse une phrase qui n'est pas identique.
+    - Le garant recopie la mention de l'acte de caution, ligne par ligne, avant de le signer ; le
+      service de signature refuse une ligne qui n'est pas identique.
     """
 
     signers: Tuple[Signer, ...]

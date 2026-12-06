@@ -173,20 +173,31 @@ Règles retenues :
       - [x] Mention apposée par le garant lui-même (2026-12-06, choix de Guilhem : mention tapée, sans
         scan manuscrit ; art. 1174 C. civ.). Refaite après le premier parcours de Guilhem (phrases en
         double, noms techniques affichés, infobulles invisibles sur mobile) :
-        - `CautionMention` (domaine) : **8 phrases complètes**, une par champ (`legal_texts.mention_caution`),
-          100 caractères au plus (sinon `InvalidLease`). Ajout de l'art. 2297 al. 2, absent avant : la
-          caution « reconnaît ne pouvoir exiger » que le bailleur poursuive d'abord le locataire ou divise
-          ses poursuites (sinon elle garde ces bénéfices).
-        - Acte, page 2 : consigne (« recopiez … la phrase 1 dans le champ « Phrase 1 » … »), bloc des
-          phrases numérotées entre guillemets (`{{MENTION_CAUTION}}`, 9 pt, gris, italique), zone vide des
-          champs (espace de 200 pt au-dessus de la légende), légende « Le texte en bleu ci-dessus a été
-          saisi au clavier par la caution elle-même … (articles 1174 et 2297) », signature à y 662.
-        - Zoho : 8 champs « Phrase N » (y 424 + 24 n, texte bleu `1F4E9F` 9 pt), chacun avec
+        - `CautionMention` (domaine) : **8 lignes** (`legal_texts.mention_caution`), coupées à une virgule
+          ou à un « et » (choix de Guilhem, 2026-12-06 : plus fluide que 8 phrases avec un point chacune) ;
+          bout à bout, deux phrases : al. 1 (caution solidaire, payer ce que doit le locataire en cas de
+          défaillance, « dans la limite de la somme de … euros, principal et accessoires compris, soit en
+          toutes lettres : … », durée) et al. 2 (renonciation, « reconnais ne pouvoir exiger du bailleur
+          qu'il poursuive d'abord le locataire ou qu'il divise ses poursuites entre les cautions »), absent
+          de la toute première version. 100 caractères au plus par ligne (sinon `InvalidLease`) ; pire cas
+          mesuré : plafond 94 494 € en lettres → ligne 4 à 93 caractères, ligne 2 fixe à 95.
+          « Sur mes revenus et mes biens » (ancienne formule d'avant 2022) retiré. « Principal et
+          accessoires » : termes de la loi, détaillés en page 1 de l'acte (loyers, charges, réparations
+          locatives, impôts et taxes, frais de procédure).
+        - Acte, page 2 : consigne « Recopiez au clavier, à l'identique, les 8 lignes ci-dessous, chacune
+          dans le champ du même numéro. », bloc des lignes numérotées (`{{MENTION_CAUTION}}`, 9 pt, gris,
+          italique, « au début de la ligne 1 et » à la fin de la ligne 8), zone vide des champs (espace de
+          200 pt au-dessus de la légende), légende « Le texte en bleu ci-dessus a été saisi au clavier par
+          la caution elle-même … (articles 1174 et 2297) ». Mesuré : bloc jusqu'à y 396, légende y 599,
+          signature y 643.
+        - Zoho : 8 champs « Ligne N » (y 404 + 24 n, texte bleu `1F4E9F` 9 pt), infobulle = la ligne,
           `validation: {validation_type: CUSTOM, validation_regex, validation_error_message}` (clés non
-          documentées, trouvées par essais) : Zoho refuse une phrase différente ; tolère espaces en trop,
+          documentées, trouvées par essais) : Zoho refuse une ligne différente ; tolère espaces en trop,
           apostrophe ’, guillemets, « lettres: ». Limites mesurées : regex 255, message 100 caractères.
         - Noms de champs lisibles (l'app mobile affiche le nom dans le champ vide, pas l'infobulle) :
           « Pièce d'identité du garant (recto verso) », « Date du locataire, bail n° 1, page 10 »…
+          Infobulle de la pièce jointe : « Chargez votre pièce d'identité (carte d'identité ou passeport,
+          recto verso) » (sans elle, Zoho affiche « Charger une pièce jointe »).
         - Mail d'invitation : ce que chacun doit faire (locataire, garant, bailleur).
         - Plafond **arrondi à l'euro inférieur, écrit sans centimes** (« 39216 euros », choix de Guilhem) :
           avec centimes, la phrase en lettres dépassait 100 caractères (86 185,92 € → 108).
@@ -203,9 +214,13 @@ Règles retenues :
         (2026-12-06, accord de Guilhem). Toutes les enveloppes du compte étaient des essais TEST.
       - [x] Envoi de test `…056305` (ancienne mention, 6 lignes) : parcours testé par Guilhem, rendu refusé
         (voir ci-dessus). Rappelé le 2026-12-06.
-      - [ ] Envoi de test `…058127` (2026-12-06, accord de Guilhem, ligne TEST seule) : mention en 8 phrases ;
-        garant : 8 champs texte, 2 dates, 1 pièce jointe. Guilhem vérifie le refus d'une phrase fausse et
-        les infobulles sur PC ; puis contrôler le PDF signé.
+      - [ ] Envoi de test `…058127` (2026-12-06, accord de Guilhem, ligne TEST seule) : mention en 8 phrases
+        (version précédente, sans l'infobulle de la pièce jointe) ; à rappeler et renvoyer avec les 8 lignes
+        si Guilhem le demande.
+      - [x] Mention en 8 lignes : modèle d'acte modifié (consigne), acte TEST regénéré et mesuré, brouillon
+        Zoho `…054488` accepté (regex de 64 à 156 caractères, infobulles, mail) puis mis à la corbeille.
+      - [ ] Prochain envoi de test : Guilhem vérifie le refus d'une ligne fausse, les infobulles sur PC et
+        l'infobulle de la pièce jointe ; puis contrôler le PDF signé.
 
       - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
         dans le bail et l'acte. `reference_index` (domaine) : dernier IRL paru au Journal officiel le jour

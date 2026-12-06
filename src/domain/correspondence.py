@@ -41,7 +41,7 @@ def signature_invitation(lease: Lease, landlord_name: str) -> CoverLetter:
         steps.append(f"{guarantor}, garant, dans le bail et ses annexes : paraphez chaque page, puis signez le bail.")
         steps.append(
             f"{guarantor}, garant, dans l'acte de cautionnement : paraphez chaque page, recopiez au clavier chaque "
-            "phrase numérotée de la mention dans le champ du même numéro, à l'identique, joignez votre pièce "
+            "ligne numérotée de la mention dans le champ du même numéro, à l'identique, joignez votre pièce "
             "d'identité (carte d'identité ou passeport, recto verso), puis signez l'acte."
         )
     steps.append("Moi, bailleur : je signe en dernier, une fois vos signatures reçues.")

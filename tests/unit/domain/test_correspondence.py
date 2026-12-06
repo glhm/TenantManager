@@ -29,7 +29,7 @@ def test_signature_invitation_tells_each_signer_what_to_do():
     assert tenant.startswith("- Jeanne Dupont, locataire, dans le bail et ses annexes :") and "pièce d'identité" in tenant
     assert guarantor_lease == "- Paul Martin, garant, dans le bail et ses annexes : paraphez chaque page, puis signez le bail."
     assert guarantor_act.startswith("- Paul Martin, garant, dans l'acte de cautionnement :")
-    assert "phrase numérotée de la mention" in guarantor_act and "pièce d'identité" in guarantor_act
+    assert "ligne numérotée de la mention" in guarantor_act and "pièce d'identité" in guarantor_act
     assert landlord.startswith("- Moi, bailleur : je signe en dernier")
     assert "datez" not in body  # la date est posée par le service de signature
     alone = signature_invitation(make_lease(guarantor=visale_guarantor()), "X").body

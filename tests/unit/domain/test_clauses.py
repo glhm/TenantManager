@@ -59,35 +59,42 @@ class TestReceiptDetail:
 
 
 class TestCautionMention:
-    def test_one_complete_sentence_per_field_meeting_article_2297(self):
-        assert CautionMention.for_lease(make_lease()).sentences == (
-            "Je me porte caution solidaire de Jeanne Dupont.",
-            "Je m'engage à payer au bailleur ce que lui doit le locataire, s'il est défaillant.",
-            "Mon engagement couvre le principal et les accessoires, pour une durée de 8 ans.",
-            "Il est limité à la somme de 39216 euros.",
-            "Soit en toutes lettres : trente-neuf mille deux cent seize euros.",
-            "Je renonce aux bénéfices de discussion et de division.",
-            "Je reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire.",
-            "Je reconnais ne pouvoir exiger qu'il divise ses poursuites entre les cautions.",
+    def test_one_line_per_field_meeting_article_2297(self):
+        assert CautionMention.for_lease(make_lease()).lines == (
+            "Je me porte caution solidaire de Jeanne Dupont",
+            "et m'engage à payer au bailleur ce que lui doit le locataire en cas de défaillance de celui-ci,",
+            "dans la limite de la somme de 39216 euros, principal et accessoires compris,",
+            "soit en toutes lettres : trente-neuf mille deux cent seize euros,",
+            "et pour une durée de 8 ans.",
+            "Je renonce aux bénéfices de discussion et de division",
+            "et reconnais ne pouvoir exiger du bailleur qu'il poursuive d'abord le locataire",
+            "ou qu'il divise ses poursuites entre les cautions.",
         )
 
-    def test_text_is_the_sentences_in_order(self):
+    def test_the_lines_put_together_read_as_two_sentences(self):
         mention = CautionMention.for_lease(make_lease())
-        assert mention.text == " ".join(mention.sentences)
+        assert mention.text == " ".join(mention.lines)
+        assert mention.text.count(".") == 2 and mention.text.endswith("entre les cautions.")
 
     def test_no_mention_without_a_caution_act(self):
         assert CautionMention.for_lease(make_lease(guarantor=visale_guarantor())) is None
         assert CautionMention.for_lease(make_lease(guarantor=None)) is None
 
-    def test_a_sentence_too_long_for_one_line_of_the_act_is_refused(self):
+    def test_a_line_too_long_for_one_line_of_the_act_is_refused(self):
         with pytest.raises(InvalidLease, match="trop longue"):
-            CautionMention(("x" * (CautionMention.MAX_CHARS + 1),) * CautionMention.SENTENCES)
+            CautionMention(("x" * (CautionMention.MAX_CHARS + 1),) * CautionMention.LINES)
 
-    def test_the_act_reserves_one_field_per_sentence(self):
-        with pytest.raises(InvalidLease, match="phrases"):
-            CautionMention(("Une phrase.",) * (CautionMention.SENTENCES - 1))
+    def test_the_act_reserves_one_field_per_line(self):
+        with pytest.raises(InvalidLease, match="lignes"):
+            CautionMention(("Une ligne",) * (CautionMention.LINES - 1))
 
     def test_a_long_name_and_a_high_cap_still_fit(self):
         tenant = replace(make_lease().tenant, full_name="Marie-Charlotte de La Rochefoucauld-Montbel")
         lease = replace(make_lease(), tenant=tenant, rent=make_rent(base="1999.99"))  # plafond avec centimes
-        assert all(len(s) <= CautionMention.MAX_CHARS for s in CautionMention.for_lease(lease).sentences)
+        assert all(len(s) <= CautionMention.MAX_CHARS for s in CautionMention.for_lease(lease).lines)
+
+    def test_the_longest_cap_in_words_still_fits(self):
+        # 94494 € : le plafond le plus long à écrire en lettres entre 10 000 et 150 000 €
+        lease = replace(make_lease(), rent=make_rent(base="895.82"))  # 984,32 € charges comprises
+        assert lease.caution_cap.in_words() == "quatre-vingt-quatorze mille quatre cent quatre-vingt-quatorze euros"
+        assert all(len(s) <= CautionMention.MAX_CHARS for s in CautionMention.for_lease(lease).lines)

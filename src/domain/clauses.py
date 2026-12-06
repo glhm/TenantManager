@@ -59,24 +59,24 @@ class ContractClauses:
 
 @dataclass(frozen=True)
 class CautionMention:
-    """Mention que le garant recopie lui-même, phrase par phrase, avant de signer l'acte de caution.
+    """Mention que le garant recopie lui-même, ligne par ligne, avant de signer l'acte de caution.
 
     Sans elle, l'acte est nul (art. 2297 C. civ.). Une mention tapée dans un champ de signature électronique
-    vaut mention manuscrite (art. 1174 C. civ.). L'acte imprime les phrases numérotées, une par ligne ; le
-    garant recopie chacune dans son champ, qui refuse un texte différent.
+    vaut mention manuscrite (art. 1174 C. civ.). L'acte imprime les lignes numérotées ; le garant recopie
+    chacune dans son champ, qui refuse un texte différent. Mises bout à bout, les lignes forment la mention.
     """
 
-    SENTENCES = len(texts.mention_caution)  # place réservée dans l'acte : un champ par phrase
-    MAX_CHARS = 100  # une phrase tient sur une ligne de l'acte (9 pt) et dans son champ de saisie (9 pt)
+    LINES = len(texts.mention_caution)  # place réservée dans l'acte : un champ par ligne
+    MAX_CHARS = 100  # une ligne tient sur une ligne de l'acte (9 pt) et dans son champ de saisie (9 pt)
 
-    sentences: Tuple[str, ...]
+    lines: Tuple[str, ...]
 
     def __post_init__(self) -> None:
-        if len(self.sentences) != self.SENTENCES:
-            raise InvalidLease(f"Mention de caution en {len(self.sentences)} phrases au lieu de {self.SENTENCES}")
-        too_long = [s for s in self.sentences if len(s) > self.MAX_CHARS]
+        if len(self.lines) != self.LINES:
+            raise InvalidLease(f"Mention de caution en {len(self.lines)} lignes au lieu de {self.LINES}")
+        too_long = [s for s in self.lines if len(s) > self.MAX_CHARS]
         if too_long:
-            raise InvalidLease(f"Phrase de la mention de caution trop longue pour l'acte ({len(too_long[0])} "
+            raise InvalidLease(f"Ligne de la mention de caution trop longue pour l'acte ({len(too_long[0])} "
                                f"caractères, {self.MAX_CHARS} au plus) : {too_long[0]}")
 
     @classmethod
@@ -91,11 +91,11 @@ class CautionMention:
             "plafond_lettres": cap.in_words(),
             "duree": duration_label(12 * CAUTION_YEARS),
         }
-        return cls(tuple(sentence.format(**values) for sentence in texts.mention_caution))
+        return cls(tuple(line.format(**values) for line in texts.mention_caution))
 
     @property
     def text(self) -> str:
-        return " ".join(self.sentences)
+        return " ".join(self.lines)
 
 
 @dataclass(frozen=True)

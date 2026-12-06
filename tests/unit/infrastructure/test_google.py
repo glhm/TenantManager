@@ -62,12 +62,14 @@ class TestPlaceholders:
         assert values["MONTANT_MAX_CAUTION"] == "39216"
         assert values["MONTANT_MAX_CAUTION_LETTRES"] == "trente-neuf mille deux cent seize euros"
 
-    def test_caution_act_prints_the_numbered_sentences_one_per_line(self):
+    def test_caution_act_prints_the_numbered_lines_between_one_pair_of_quotes(self):
         lease = make_lease()
         printed = build_placeholders(Document(DocumentKind.CAUTION_ACT, lease, rent_index=rent_index()))["MENTION_CAUTION"]
-        sentences = CautionMention.for_lease(lease).sentences
-        assert printed.split("\n") == [f"{n}. « {s} »" for n, s in enumerate(sentences, start=1)]
-        assert printed.startswith("1. « Je me porte caution solidaire de Jeanne Dupont. »")
+        lines = CautionMention.for_lease(lease).lines
+        assert printed.split("\n") == [f"{n}. " + ("« " if n == 1 else "") + s + (" »" if n == len(lines) else "")
+                                       for n, s in enumerate(lines, start=1)]
+        assert printed.startswith("1. « Je me porte caution solidaire de Jeanne Dupont\n2. et m'engage")
+        assert printed.endswith("8. ou qu'il divise ses poursuites entre les cautions. »")
 
     @pytest.mark.parametrize("kind", [DocumentKind.LEASE, DocumentKind.CAUTION_ACT])
     def test_lease_and_act_cite_the_reference_rent_index(self, kind):
