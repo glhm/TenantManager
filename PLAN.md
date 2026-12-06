@@ -214,12 +214,11 @@ Règles retenues :
         (2026-12-06, accord de Guilhem). Toutes les enveloppes du compte étaient des essais TEST.
       - [x] Envoi de test `…056305` (ancienne mention, 6 lignes) : parcours testé par Guilhem, rendu refusé
         (voir ci-dessus). Rappelé le 2026-12-06.
-      - [ ] Envoi de test `…058127` (2026-12-06, accord de Guilhem, ligne TEST seule) : mention en 8 phrases
-        (version précédente, sans l'infobulle de la pièce jointe) ; à rappeler et renvoyer avec les 8 lignes
-        si Guilhem le demande.
+      - [x] Envoi de test `…058127` (mention en 8 phrases, version précédente) : rappelé le 2026-12-06.
       - [x] Mention en 8 lignes : modèle d'acte modifié (consigne), acte TEST regénéré et mesuré, brouillon
         Zoho `…054488` accepté (regex de 64 à 156 caractères, infobulles, mail) puis mis à la corbeille.
-      - [ ] Prochain envoi de test : Guilhem vérifie le refus d'une ligne fausse, les infobulles sur PC et
+      - [ ] Envoi de test `…054884` (2026-12-06, accord de Guilhem, ligne TEST seule) : mention en 8 lignes,
+        champs « Ligne 1 » à « Ligne 8 ». Guilhem vérifie le refus d'une ligne fausse, les infobulles sur PC et
         l'infobulle de la pièce jointe ; puis contrôler le PDF signé.
 
       - [x] IRL de référence (2026-12-06, accord de Guilhem) : n'est plus écrit en dur (2ᵉ trimestre 2025)
